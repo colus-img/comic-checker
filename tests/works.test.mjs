@@ -1,0 +1,165 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDb } from '../src/db/d1.mjs';
+import { createFakeD1 } from './helpers/fake-d1.mjs';
+import {
+  markRead, checkWork, setNextDate, recordEpisodes,
+  createWork, updateWork, deleteWork, listWorks,
+} from '../src/core/works.mjs';
+import manual from '../src/plugins/manual.mjs';
+
+const NOW = new Date(2026, 11, 23);
+
+let workSeq = 0;
+const makeWork = (db, extra = {}) => db.insertWork({
+  title: 'テスト作品',
+  plugin_id: 'comic-walker',
+  external_id: `KC_${String(++workSeq).padStart(6, '0')}_S`,
+  url: 'https://comic-walker.com/detail/KC_000001_S?episodeType=latest',
+  state: 'undecided',
+  unread_note: '3-11話未読',
+  memo: '火 / 12/22',
+  ...extra,
+});
+
+const pluginMap = (resultOrFn) => {
+  const fetchWork = typeof resultOrFn === 'function' ? resultOrFn : async () => resultOrFn;
+  return new Map([
+    ['manual', manual],
+    ['comic-walker', { id: 'comic-walker', name: 'CW', match: () => true, extractWorkId: () => 'KC_000001_S', fetchWork }],
+  ]);
+};
+
+test('markRead applies plugin observation, keeps memo and marks observed episodes read', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db);
+  await db.recordUpdateEvent({ work_id: orig.id, episode_date: '2026-12-15', episode_label: '第1話' });
+  const plugins = pluginMap({
+    nextUpdateDate: '2026-12-29',
+    latestEpisode: '第2話',
+    latestEpisodeDate: '2026-12-22',
+    latestEpisodeUrl: 'https://comic-walker.com/detail/KC_000001_S/episodes/E2',
+    thumbnailUrl: 'https://cdn.example.com/thumb.jpg',
+    episodes: [],
+  });
+
+  const { work, error } = await markRead(db, plugins, orig.id, NOW);
+  assert.equal(error, null);
+  assert.equal(work.state, 'scheduled');
+  assert.equal(work.next_update_date, '2026-12-29');
+  assert.equal(work.date_source, 'plugin');
+  assert.equal(work.read_up_to, '第2話');
+  assert.equal(work.unread_note, '3-11話未読');
+  assert.equal(work.memo, '火 / 12/22');
+  assert.equal(work.last_episode_url, 'https://comic-walker.com/detail/KC_000001_S/episodes/E2');
+  assert.equal(work.thumbnail_url, 'https://cdn.example.com/thumb.jpg');
+  assert.equal((await db.listUnreadEvents()).length, 0);
+});
+
+test('cadence mode computes an estimated date when plugin gives none', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, {
+    date_mode: 'cadence',
+    cadence_json: JSON.stringify({ type: 'weekly', weekdays: [3] }),
+  });
+  const plugins = pluginMap({ latestEpisode: '第2話', episodes: [] });
+  const { work } = await markRead(db, plugins, orig.id, NOW);
+  assert.equal(work.next_update_date, '2026-12-30');
+  assert.equal(work.date_confidence, 'estimated');
+  assert.equal(work.date_source, 'estimated');
+  assert.equal(work.state, 'scheduled');
+});
+
+test('manual date survives markRead and checkWork unless allowOverride is true', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await setNextDate(db, (await makeWork(db)).id, '2026-12-28');
+  assert.equal(orig.date_source, 'manual');
+
+  const plugins = pluginMap({ nextUpdateDate: '2027-01-05', latestEpisode: '第2話', episodes: [] });
+  const afterRead = await markRead(db, plugins, orig.id, NOW);
+  assert.equal(afterRead.work.next_update_date, '2026-12-28');
+  const afterCheck = await checkWork(db, plugins, orig.id, NOW);
+  assert.equal(afterCheck.work.next_update_date, '2026-12-28');
+
+  const forced = await checkWork(db, plugins, orig.id, NOW, { allowOverride: true });
+  assert.equal(forced.work.next_update_date, '2027-01-05');
+  assert.equal(forced.work.date_source, 'plugin');
+});
+
+test('plugin failure preserves existing date and state and records error in check_log', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, { state: 'scheduled', next_update_date: '2026-12-25', date_source: 'plugin' });
+  const plugins = pluginMap(() => { throw new Error('network down'); });
+
+  const { work, result, error } = await checkWork(db, plugins, orig.id, NOW);
+  assert.equal(result, null);
+  assert.match(error, /network down/);
+  assert.equal(work.next_update_date, '2026-12-25');
+  assert.equal(work.state, 'scheduled');
+  assert.equal(work.last_check_error, 'network down');
+  const logs = await db.raw.prepare('SELECT * FROM check_log').bind().all();
+  assert.equal(logs.results.length, 1);
+  assert.match(logs.results[0].error, /network down/);
+});
+
+test('explicit status demotes state, but passed estimated date does not', async () => {
+  const db = createDb(createFakeD1());
+  const completed = await checkWork(db, pluginMap({ status: 'completed', episodes: [] }), (await makeWork(db)).id, NOW);
+  assert.equal(completed.work.state, 'completed');
+
+  const hiatus = await checkWork(db, pluginMap({ status: 'hiatus', episodes: [] }), (await makeWork(db)).id, NOW);
+  assert.equal(hiatus.work.state, 'undecided');
+
+  const delayed = await makeWork(db, {
+    state: 'scheduled',
+    next_update_date: '2026-12-15',
+    date_confidence: 'estimated',
+    date_source: 'estimated',
+    cadence_json: JSON.stringify({ type: 'weekly', weekdays: [3] }),
+  });
+  const kept = await checkWork(db, pluginMap({ episodes: [] }), delayed.id, NOW);
+  assert.equal(kept.work.state, 'scheduled');
+});
+
+test('passed estimated date is re-estimated from cadence on check', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, {
+    state: 'scheduled',
+    next_update_date: '2026-12-15',
+    date_confidence: 'estimated',
+    date_source: 'estimated',
+    date_mode: 'cadence',
+    cadence_json: JSON.stringify({ type: 'weekly', weekdays: [3] }),
+  });
+  const { work } = await checkWork(db, pluginMap({ episodes: [] }), orig.id, NOW);
+  assert.equal(work.next_update_date, '2026-12-30');
+  assert.equal(work.date_confidence, 'estimated');
+});
+
+test('recordEpisodes accumulates backlog by date without duplicates', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db);
+  const episodes = [
+    { episodeDate: '2026-12-15', episodeLabel: '第35話②', thumbnailUrl: 'https://cdn.example.com/15.jpg' },
+    { episodeDate: '2026-12-22', episodeLabel: '第35話③', thumbnailUrl: 'https://cdn.example.com/22.jpg' },
+  ];
+  await recordEpisodes(db, orig.id, episodes);
+  await recordEpisodes(db, orig.id, episodes);
+  const unread = await db.listUnreadEvents();
+  assert.equal(unread.length, 2);
+  assert.equal(unread[0].episode_date, '2026-12-15');
+  assert.equal(unread[0].work_title, 'テスト作品');
+  assert.equal(unread[1].episode_date, '2026-12-22');
+  assert.equal(unread[1].thumbnail_url, 'https://cdn.example.com/22.jpg');
+});
+
+test('createWork, updateWork, deleteWork and listWorks wrap DbApi', async () => {
+  const db = createDb(createFakeD1());
+  const created = await createWork(db, { title: '新規作品', plugin_id: 'manual', external_id: 'https://example.com', url: 'https://example.com', state: 'undecided' });
+  assert.equal(created.title, '新規作品');
+  const updated = await updateWork(db, created.id, { memo: 'メモ更新' });
+  assert.equal(updated.memo, 'メモ更新');
+  assert.equal((await listWorks(db, { q: '新規' })).length, 1);
+  assert.equal(await deleteWork(db, created.id), true);
+  assert.equal((await listWorks(db)).length, 0);
+});
