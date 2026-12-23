@@ -1,0 +1,26 @@
+doctype html
+html lang="ja"
+	head
+		meta charset="utf-8"
+		meta name="viewport" content="width=device-width, initial-scale=1"
+		title = page.title + ' | コミック更新チェック'
+		link rel="stylesheet" href="/style.css"
+	body data-page=page.id
+		header.site-header
+			.brand
+				a href="/"
+					span.brand-mark C
+					span.brand-name コミック更新チェック
+			.header-actions
+				span.today-label = '今日 ' + todayLabel
+				button.btn.btn-primary type="button" data-action="check-all" 更新をチェック
+				button.btn type="button" data-action="add" + 作品を追加
+		nav.site-nav
+			a href="/" class=(page.id === 'index' ? 'active' : '') 一覧
+			a href="/settings" class=(page.id === 'settings' ? 'active' : '') 設定
+			a href="/bookmarklet" class=(page.id === 'bookmarklet' ? 'active' : '') ブックマークレット
+			a href="/capture" class=(page.id === 'capture' ? 'active' : '') 受け取り画面
+		main.container
+			== content()
+		#toast.toast hidden=true
+		script src="/app.js"

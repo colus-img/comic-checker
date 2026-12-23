@@ -1,0 +1,544 @@
+// ============================================
+// 見た目の調整はここ（変数）から
+// ============================================
+$bg = #f5f6f8
+$surface = #ffffff
+$surface-soft = #fafbfc
+$border = #e2e5ea
+$text = #1f2430
+$muted = #6b7280
+$accent = #2563eb
+$accent-soft = #eff6ff
+$success = #15803d
+$success-soft = #f0fdf4
+$warn = #b45309
+$warn-soft = #fffbeb
+$danger = #b91c1c
+$radius = 8px
+$shadow = 0 1px 2px rgba(0, 0, 0, .04)
+$font = -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif
+
+// ============================================
+// ベース
+// ============================================
+*
+	box-sizing border-box
+
+body
+	margin 0
+	background $bg
+	color $text
+	font-family $font
+	font-size 14px
+	line-height 1.5
+
+a
+	color $text
+	text-decoration none
+	&:hover
+		color $accent
+
+h1, h2, h3
+	margin 0
+	font-weight 600
+
+h1.page-title
+	font-size 20px
+	margin-bottom 16px
+
+// ============================================
+// ヘッダー / ナビ
+// ============================================
+.site-header
+	background $surface
+	border-bottom 1px solid $border
+	padding 12px 20px
+	display flex
+	align-items center
+	justify-content space-between
+	gap 16px
+	flex-wrap wrap
+
+.brand
+	display flex
+	align-items center
+	gap 10px
+	.brand-mark
+		display inline-flex
+		width 28px
+		height 28px
+		border-radius 6px
+		background $accent
+		color #fff
+		align-items center
+		justify-content center
+		font-weight 700
+	.brand-name
+		font-size 16px
+		font-weight 600
+
+.header-actions
+	display flex
+	align-items center
+	gap 8px
+	.today-label
+		color $muted
+		margin-right 8px
+		font-size 13px
+
+.site-nav
+	background $surface
+	border-bottom 1px solid $border
+	padding 0 20px
+	display flex
+	gap 4px
+	a
+		padding 10px 14px
+		color $muted
+		border-bottom 2px solid transparent
+		font-size 13px
+		&.active
+			color $accent
+			border-bottom-color $accent
+			font-weight 600
+
+.container
+	max-width 1080px
+	margin 0 auto
+	padding 20px
+
+// ============================================
+// ボタン
+// ============================================
+.btn
+	display inline-flex
+	align-items center
+	justify-content center
+	gap 4px
+	padding 6px 12px
+	border 1px solid $border
+	border-radius 6px
+	background $surface
+	color $text
+	font-family inherit
+	font-size 13px
+	cursor pointer
+	white-space nowrap
+	&:hover
+		background $surface-soft
+		border-color darken($border, 8%)
+	&.btn-primary
+		background $accent
+		border-color $accent
+		color #fff
+		&:hover
+			background darken($accent, 8%)
+	&.btn-read
+		background $success-soft
+		border-color lighten($success, 45%)
+		color $success
+		font-weight 600
+		&:hover
+			background darken($success-soft, 4%)
+	&.btn-small
+		padding 4px 8px
+		font-size 12px
+		color $muted
+
+// ============================================
+// 今日の更新バナー
+// ============================================
+.banner
+	background $accent-soft
+	border 1px solid lighten($accent, 65%)
+	border-radius $radius
+	padding 12px 16px
+	margin-bottom 16px
+	.banner-head
+		display flex
+		align-items baseline
+		gap 12px
+		flex-wrap wrap
+		margin-bottom 10px
+		h2
+			font-size 14px
+			color $accent
+		.banner-note
+			font-size 12px
+			color $muted
+	.banner-items
+		display flex
+		flex-wrap wrap
+		gap 8px
+	.banner-item
+		display inline-flex
+		align-items center
+		gap 8px
+		background $surface
+		border 1px solid lighten($accent, 70%)
+		border-radius 6px
+		padding 5px 10px
+		font-size 13px
+		.episode
+			color $muted
+			font-size 12px
+
+.site-chip
+	display inline-block
+	padding 1px 6px
+	border-radius 4px
+	background #eef1f5
+	color $muted
+	font-size 11px
+	white-space nowrap
+
+.episode
+	color $muted
+	font-size 12px
+
+// ============================================
+// ツールバー
+// ============================================
+.toolbar
+	display flex
+	align-items center
+	justify-content space-between
+	gap 12px
+	flex-wrap wrap
+	margin-bottom 16px
+	.tabs
+		display flex
+		gap 4px
+		flex-wrap wrap
+	.tab
+		border 1px solid transparent
+		background transparent
+		padding 6px 10px
+		border-radius 6px
+		font-size 13px
+		color $muted
+		cursor pointer
+		&.active
+			background $surface
+			border-color $border
+			color $text
+			font-weight 600
+	.filters
+		display flex
+		align-items center
+		gap 8px
+		flex-wrap wrap
+	select, .search
+		border 1px solid $border
+		border-radius 6px
+		background $surface
+		padding 6px 10px
+		font-family inherit
+		font-size 13px
+		color $text
+	.search
+		width 200px
+	.star-filter
+		display inline-flex
+		align-items center
+		gap 4px
+		color $muted
+		font-size 13px
+
+// ============================================
+// 未読スタック（溜まっている分）
+// ============================================
+.backlog-intro
+	display flex
+	align-items center
+	justify-content space-between
+	gap 12px
+	flex-wrap wrap
+	margin 4px 0 14px
+	.backlog-title
+		display flex
+		align-items baseline
+		gap 10px
+		h2
+			font-size 15px
+			color $warn
+	.backlog-range
+		font-size 12px
+		color $muted
+#backlog-section[hidden]
+	display none
+.backlog-group
+	.group-head
+		border-bottom-color lighten($warn, 55%)
+	.group-title
+		color $warn
+
+// ============================================
+// グループ / 作品行
+// ============================================
+.group
+	margin-bottom 20px
+	.group-head
+		display flex
+		align-items baseline
+		gap 10px
+		margin-bottom 8px
+		padding-bottom 6px
+		border-bottom 1px solid $border
+	.group-title
+		font-size 15px
+		.group-date
+			margin-left 8px
+			color $muted
+			font-weight 400
+	.group-count
+		font-size 12px
+		color $muted
+	.work-list
+		background $surface
+		border 1px solid $border
+		border-radius $radius
+		box-shadow $shadow
+		overflow hidden
+	.work-row
+		display flex
+		align-items center
+		justify-content space-between
+		gap 16px
+		padding 10px 14px
+		border-bottom 1px solid $border
+		&:last-child
+			border-bottom none
+		&:hover
+			background $surface-soft
+	.work-thumb
+		flex 0 0 44px
+		width 44px
+		height 62px
+		border-radius 4px
+		overflow hidden
+		background #eef1f5
+		img
+			display block
+			width 100%
+			height 100%
+			object-fit cover
+	.work-main
+		min-width 0
+		flex 1
+	.work-line
+		display flex
+		align-items center
+		gap 8px
+		flex-wrap wrap
+	.star
+		color #d97706
+	.work-title
+		font-weight 600
+		&:hover
+			text-decoration underline
+	.unread
+		background $warn-soft
+		color $warn
+		border-radius 4px
+		padding 1px 6px
+		font-size 11px
+	.work-memo
+		margin-top 2px
+		color $muted
+		font-size 12px
+	.work-side
+		display flex
+		align-items center
+		gap 10px
+		flex-wrap wrap
+		justify-content flex-end
+	.work-date
+		display inline-flex
+		align-items center
+		gap 6px
+	.date-label
+		font-variant-numeric tabular-nums
+		font-weight 600
+		&.estimated
+			color $warn
+	.source-tag
+		font-size 10px
+		color $muted
+		border 1px solid $border
+		border-radius 4px
+		padding 0 4px
+	.delayed
+		background $warn-soft
+		color $warn
+		border-radius 4px
+		padding 2px 6px
+		font-size 11px
+	.work-actions
+		display inline-flex
+		gap 6px
+
+// ============================================
+// パネル / フォーム / モーダル
+// ============================================
+.panel
+	background $surface
+	border 1px solid $border
+	border-radius $radius
+	padding 16px 20px
+	margin-bottom 16px
+	box-shadow $shadow
+	h2
+		font-size 15px
+		margin-bottom 10px
+	.panel-desc
+		color $muted
+		font-size 12px
+		margin 6px 0 0
+	.panel-actions
+		margin-top 12px
+
+.field
+	margin-bottom 14px
+	> label
+		display block
+		font-weight 600
+		margin-bottom 4px
+	&.inline
+		display flex
+		align-items center
+		gap 12px
+		label
+			font-weight 600
+	.input-short
+		width 80px
+		border 1px solid $border
+		border-radius 6px
+		padding 6px 8px
+		font-family inherit
+
+label.checkbox, label.radio
+	display inline-flex
+	align-items center
+	gap 6px
+	cursor pointer
+	font-weight 400
+
+.radio-group
+	display flex
+	gap 16px
+	flex-wrap wrap
+
+.kv
+	display grid
+	grid-template-columns 160px 1fr
+	gap 6px 12px
+	margin 0
+	dt
+		color $muted
+		font-size 12px
+	dd
+		margin 0
+		word-break break-all
+
+.steps
+	margin 0
+	padding-left 20px
+	li
+		margin-bottom 6px
+
+.bookmarklet-box
+	margin 16px 0
+	.bookmarklet-link
+		display inline-block
+		background $accent
+		color #fff
+		padding 8px 14px
+		border-radius 6px
+		font-weight 600
+		&:hover
+			color #fff
+			background darken($accent, 8%)
+
+.capture-actions
+	display flex
+	gap 8px
+	flex-wrap wrap
+	margin-bottom 16px
+
+.modal
+	position fixed
+	inset 0
+	z-index 100
+	display flex
+	align-items center
+	justify-content center
+	&[hidden]
+		display none
+	.modal-backdrop
+		position absolute
+		inset 0
+		background rgba(0, 0, 0, .35)
+	.modal-body
+		position relative
+		background $surface
+		border-radius $radius
+		padding 20px
+		width min(520px, 92vw)
+		max-height 90vh
+		overflow auto
+		box-shadow 0 8px 30px rgba(0, 0, 0, .15)
+	.modal-head
+		display flex
+		align-items center
+		justify-content space-between
+		margin-bottom 12px
+	.edit-form
+		label
+			display block
+			font-weight 600
+			margin-bottom 10px
+			input:not([type="checkbox"]), select, textarea
+				display block
+				width 100%
+				margin-top 4px
+				border 1px solid $border
+				border-radius 6px
+				padding 7px 9px
+				font-family inherit
+				font-size 13px
+			&.checkbox
+				display inline-flex
+				font-weight 400
+		.row
+			display flex
+			gap 12px
+			label
+				flex 1
+	.modal-actions
+		display flex
+		justify-content flex-end
+		gap 8px
+		margin-top 14px
+
+.toast
+	position fixed
+	bottom 20px
+	right 20px
+	background $text
+	color #fff
+	padding 10px 16px
+	border-radius 6px
+	font-size 13px
+	z-index 200
+	&[hidden]
+		display none
+
+@media (max-width: 720px)
+	.work-row
+		flex-direction column
+		align-items flex-start
+	.work-side
+		justify-content flex-start
+	.banner-item
+		width 100%

@@ -1,0 +1,48 @@
+- extend('layout')
+
+h1.page-title 設定
+
+section.panel
+	h2 更新日の扱い
+	p.panel-desc サイトに「次回更新予定日」が明記されている場合は、曜日メモの有無にかかわらず日付ベースで解釈します。
+	.field
+		label 全体の既定モード
+		.radio-group
+			label.radio
+				input type="radio" name="dateMode" value="date" checked=true
+				span | date（サイトの日付を優先・推測しない）
+			label.radio
+				input type="radio" name="dateMode" value="cadence"
+				span | cadence（周期から ? 付きの予定日を計算）
+	p.panel-desc 作品ごとに「編集」から上書きできます。
+
+section.panel
+	h2 自動チェック
+	.field
+		label.checkbox
+			input type="checkbox" checked=settings.autoCheckEnabled
+			span | 自動チェックを有効にする
+	.field.inline
+		label for="interval" チェック間隔（日）
+		input#interval.input-short type="number" min="1" max="30" value=settings.checkIntervalDays
+	.field
+		label.checkbox
+			input type="checkbox" checked=settings.dailyNewEnabled
+			span | /new を毎日チェックして「今日の更新」を表示
+	.field.inline
+		label for="delay" 「更新が遅れている」と表示するサイクル数
+		input#delay.input-short type="number" min="1" max="10" value=settings.delayCycles
+	p.panel-desc Cloudflare 無料枠の制約（1呼び出し 10ms CPU / 50 fetch）に合わせ、Cron で数件ずつ分割して実行します。
+
+section.panel
+	h2 その他
+	.field
+		label.checkbox
+			input type="checkbox" checked=settings.autoUrlUpdate
+			span | 「読んだ」で最新話の URL が分かったら読用 URL を自動更新する
+	.field
+		span アクセス制御
+		p.panel-desc = settings.passcodeSet ? 'パスコード設定済み（環境変数 PASSCODE）' : 'パスコード未設定（公開前に設定してください）'
+
+.panel-actions
+	button.btn.btn-primary type="button" data-action="save-settings" 設定を保存

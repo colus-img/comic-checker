@@ -1,0 +1,21 @@
+{
+  "name": "comic-checker",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "watch": "node scripts/build-web.mjs --watch",
+    "test": "node --test",
+    "dev": "wrangler dev",
+    "deploy": "node scripts/build-web.mjs && wrangler deploy"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "slm-neo": "github:colus-img/slm-neo",
+    "stylus": "^0.64.0",
+    "wrangler": "^4.174.0"
+  }
+}
