@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { nextEstimatedDate, computeNextDate, isDelayed } from '../src/core/cadence.mjs';
+
+const now = new Date(2026, 11, 23); // 2026-12-23 (水)
+
+const work = (cadence, extra = {}) => ({
+  date_mode: 'inherit',
+  cadence_json: cadence ? JSON.stringify(cadence) : null,
+  cadence_anchor: null,
+  ...extra,
+});
+
+test('weekly cadence returns the next matching weekday strictly after today', () => {
+  assert.equal(nextEstimatedDate(work({ type: 'weekly', weekdays: [3] }), now), '2026-12-30');
+  assert.equal(nextEstimatedDate(work({ type: 'weekly', weekdays: [1, 5] }), now), '2026-12-25');
+});
+
+test('biweekly cadence uses anchor for parity', () => {
+  assert.equal(
+    nextEstimatedDate(work({ type: 'biweekly', weekday: 2, anchor: '2026-12-22' }), now),
+    '2027-01-05',
+  );
+});
+
+test('nth_weekday, monthly_day and interval cadences are computed', () => {
+  assert.equal(nextEstimatedDate(work({ type: 'nth_weekday', nth: 2, weekday: 5 }), now), '2027-01-08');
+  assert.equal(nextEstimatedDate(work({ type: 'monthly_day', day: 25 }), now), '2026-12-25');
+  assert.equal(nextEstimatedDate(work({ type: 'interval', days: 14, anchor: '2026-12-22' }), now), '2027-01-05');
+});
+
+test('variable and missing cadences return null', () => {
+  assert.equal(nextEstimatedDate(work({ type: 'variable' }), now), null);
+  assert.equal(nextEstimatedDate(work(null), now), null);
+});
+
+test('computeNextDate honors date mode default and per-work override', () => {
+  assert.deepEqual(computeNextDate(work({ type: 'weekly', weekdays: [3] }), now, 'date'), {
+    date: null, confidence: 'confirmed', source: 'plugin',
+  });
+  assert.deepEqual(computeNextDate(work({ type: 'weekly', weekdays: [3] }), now, 'cadence'), {
+    date: '2026-12-30', confidence: 'estimated', source: 'estimated',
+  });
+  assert.deepEqual(
+    computeNextDate(work({ type: 'weekly', weekdays: [3] }, { date_mode: 'date' }), now, 'cadence'),
+    { date: null, confidence: 'confirmed', source: 'plugin' },
+  );
+});
+
+test('isDelayed requires estimated scheduled work and missed cycles', () => {
+  const base = {
+    state: 'scheduled',
+    date_confidence: 'estimated',
+    next_update_date: '2026-12-15',
+    cadence_json: JSON.stringify({ type: 'weekly', weekdays: [3] }),
+  };
+  assert.equal(isDelayed(base, now, 2), true);
+  assert.equal(isDelayed({ ...base, next_update_date: '2026-12-22' }, now, 2), false);
+  assert.equal(isDelayed({ ...base, date_confidence: 'confirmed' }, now, 2), false);
+  assert.equal(isDelayed({ ...base, state: 'undecided' }, now, 2), false);
+});
