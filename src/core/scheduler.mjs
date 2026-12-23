@@ -1,0 +1,84 @@
+import { fetchNewUpdates, resolveByUrl } from './plugins.mjs';
+import { checkWork, listWorks } from './works.mjs';
+import { todayIso } from './helpers.mjs';
+
+function addDaysIso(iso, days) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return todayIso(new Date(y, m - 1, d + days));
+}
+
+async function seedQueue(db, today) {
+  await db.raw.prepare(
+    "INSERT OR IGNORE INTO check_queue (work_id, due_at) " +
+    "SELECT id, ? FROM works WHERE state IN ('scheduled', 'undecided')",
+  ).bind(today).run();
+}
+
+export async function runCronBatch(db, plugins, now = new Date(), { maxWorks = 8 } = {}) {
+  const today = todayIso(now);
+  if (await db.getSetting('auto_check_enabled', 'true') === 'false') {
+    return { processed: 0, errors: [] };
+  }
+  await seedQueue(db, today);
+  const interval = Number(await db.getSetting('check_interval_days', '3')) || 3;
+  const dueAt = addDaysIso(today, interval);
+  const targets = await db.listDueWorks(today, maxWorks);
+  const errors = [];
+
+  // 1 呼び出しあたり最大 maxWorks 件・順次実行（Workers Free の制約内）
+  for (const work of targets) {
+    const outcome = await checkWork(db, plugins, work.id, now);
+    if (outcome.error) errors.push({ workId: work.id, error: outcome.error });
+    await db.setDueAt(work.id, dueAt);
+  }
+  return { processed: targets.length, errors };
+}
+
+export async function runDailyNew(db, plugins, now = new Date(), items = null) {
+  const today = todayIso(now);
+  let collected = items;
+  if (collected === null) {
+    collected = [];
+    for (const plugin of plugins.values()) {
+      if (plugin.id === 'manual' || typeof plugin.fetchNewUpdates !== 'function') continue;
+      const { items: fetched, error } = await fetchNewUpdates(plugin, { now });
+      if (error) continue;
+      collected.push(...fetched);
+    }
+  }
+  const todayItems = (collected || []).filter((item) => item.episodeDate === today);
+
+  // 当日の更新を update_events に記録するだけで、works の予定日・anchor は変更しない
+  const works = await listWorks(db);
+  const byExternal = new Map(works.filter((w) => w.plugin_id === 'comic-walker').map((w) => [w.external_id, w]));
+  const byUrl = new Map(works.map((w) => [w.url, w]));
+  for (const item of todayItems) {
+    const work = byExternal.get(item.code) || byUrl.get(item.episodeUrl);
+    if (!work) continue;
+    await db.recordUpdateEvent({
+      work_id: work.id,
+      episode_date: item.episodeDate,
+      episode_label: item.episodeLabel || '',
+      episode_url: item.episodeUrl || '',
+      thumbnail_url: item.thumbnailUrl || '',
+    });
+  }
+  await db.setSetting('last_daily_new', today);
+  return { todayItems };
+}
+
+export async function matchCapture(db, plugins, url, title = '') {
+  const resolved = resolveByUrl(plugins, url);
+  const works = await listWorks(db);
+  const work = works.find((w) => w.url === url || w.check_url === url
+    || (w.plugin_id === resolved.plugin.id && w.external_id === resolved.externalId)) || null;
+  return {
+    work,
+    candidate: {
+      title,
+      url,
+      pluginId: resolved.plugin.id,
+      externalId: resolved.externalId,
+    },
+  };
+}

@@ -5,6 +5,7 @@ import {
 } from './core/works.mjs';
 import { DEFAULT_SETTINGS } from './core/constants.mjs';
 import { todayIso } from './core/helpers.mjs';
+import { runCronBatch, runDailyNew, matchCapture } from './core/scheduler.mjs';
 
 const COOKIE_NAME = 'cc_session';
 const SESSION_MESSAGE = 'comic-checker-session';
@@ -147,13 +148,14 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     }
 
     if (path === '/api/checks/undecided' && method === 'POST') {
-      const targets = (await listWorks(db, { state: 'undecided' })).slice(0, 8);
+      const targets = (await listWorks(db, { state: 'undecided' })).slice(0, 4);
       const results = [];
       for (const w of targets) results.push(await checkWork(db, plugins, w.id, new Date()));
       return json({ results });
     }
     if (path === '/api/checks/new' && method === 'POST') {
-      return json({ todayItems: [], pending: true });
+      const { todayItems } = await runDailyNew(db, plugins, new Date());
+      return json({ todayItems });
     }
 
     if (path === '/api/settings') {
@@ -172,11 +174,14 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
       return json({ plugin: { id: resolved.plugin.id, name: resolved.plugin.name }, externalId: resolved.externalId });
     }
     if (path === '/api/capture' && method === 'POST') {
-      const resolved = resolveByUrl(plugins, String(body.url || ''));
-      const works = await listWorks(db);
-      const matched = works.find((w) => w.url === body.url || w.check_url === body.url
-        || (w.plugin_id === resolved.plugin.id && w.external_id === resolved.externalId)) || null;
-      return json({ plugin: { id: resolved.plugin.id, name: resolved.plugin.name }, externalId: resolved.externalId, work: matched });
+      const { work, candidate } = await matchCapture(db, plugins, String(body.url || ''), String(body.title || ''));
+      const plugin = plugins.get(candidate.pluginId);
+      return json({
+        plugin: { id: candidate.pluginId, name: plugin?.name || candidate.pluginId },
+        externalId: candidate.externalId,
+        work,
+        candidate,
+      });
     }
     return json({ error: 'not found' }, 404);
   }
@@ -192,7 +197,15 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
       return new Response('assets binding missing', { status: 500 });
     },
     async scheduled(controller, runtimeEnv = baseEnv, ctx = {}) {
-      return { ok: true, note: 'scheduler lands in Task 7' };
+      const now = new Date();
+      const today = todayIso(now);
+      if (await db.getSetting('daily_new_enabled', 'true') !== 'false'
+          && await db.getSetting('last_daily_new') !== today) {
+        const result = await runDailyNew(db, plugins, now);
+        return { ok: true, mode: 'daily_new', todayItems: result.todayItems.length };
+      }
+      const result = await runCronBatch(db, plugins, now, { maxWorks: 8 });
+      return { ok: true, mode: 'batch', ...result };
     },
   };
 }
