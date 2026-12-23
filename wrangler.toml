@@ -1,0 +1,19 @@
+name = "comic-checker"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-23"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "comic-checker"
+# 実デプロイ前に `pnpm exec wrangler d1 create comic-checker` の出力 ID へ差し替える
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[assets]
+directory = "web/dist"
+binding = "ASSETS"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+# アクセス用パスコードは secret として設定する:
+#   pnpm exec wrangler secret put PASSCODE
