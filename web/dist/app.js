@@ -1,70 +1,408 @@
-// プロトタイプ用の最小インタラクション（見た目確認のためのダミー）
-// 実装時は API 呼び出しに置き換える
+// API 駆動のフロントエンド（素の ESM／ビルド不要）
+const $ = (id) => document.getElementById(id);
+const page = document.body.dataset.page;
 
-const toast = document.getElementById('toast');
-let toastTimer;
+const sourceLabel = { plugin: '自動取得', import: '取込', manual: '手動', estimated: '推定' };
 
-function showToast(message) {
-  if (!toast) return;
-  toast.textContent = message;
-  toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  });
+  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  return res.json();
 }
 
-const modal = document.getElementById('edit-modal');
+function todayIso(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
-document.addEventListener('click', (event) => {
+function addDays(iso, days) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(y, m - 1, d + days);
+  return todayIso(date);
+}
+
+function shortDate(iso, confidence) {
+  if (!iso) return '未定';
+  const mmdd = `${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
+  return confidence === 'estimated' ? `${mmdd}?` : mmdd;
+}
+
+function weekdayJa(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return ['日', '月', '火', '水', '木', '金', '土'][new Date(y, m - 1, d).getDay()];
+}
+
+function placeholder(title, site) {
+  const colors = {
+    'comic-walker.com': '#2563eb', 'yanmaga.jp': '#dc2626', 'comic-days.com': '#0f766e',
+    'www.sunday-webry.com': '#0284c7', 'hayacomic.jp': '#7c3aed', 'heros-web.com': '#ea580c',
+  };
+  const color = colors[site] || '#64748b';
+  const initial = (title || '?').replace(/^★/, '').slice(0, 1);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="128"><rect width="96" height="128" fill="${color}"/><text x="48" y="74" font-size="44" fill="#fff" text-anchor="middle" font-family="sans-serif">${initial}</text></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function siteLabel(pluginId) {
+  return (pluginId === 'comic-walker' ? 'CW'
+    : pluginId === 'manual' ? '手動'
+      : pluginId.replace(/^www\./, '').split('.')[0]);
+}
+
+function tpl(id) {
+  const node = $(id)?.content.cloneNode(true);
+  return node?.firstElementChild || null;
+}
+
+function setText(root, key, value) {
+  const node = root.querySelector(`[data-bind="${key}"]`);
+  if (node) node.textContent = value ?? '';
+}
+
+let toastTimer;
+function toast(message) {
+  const node = $('toast');
+  if (!node) return;
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { node.hidden = true; }, 2400);
+}
+
+let state = { works: [], events: [], settings: {}, plugins: [] };
+
+function groupWorks(works, today) {
+  const groups = [
+    { key: 'today', label: '今日', date: today, works: [] },
+    { key: 'tomorrow', label: '明日', date: addDays(today, 1), works: [] },
+    { key: 'week', label: '今週', date: '', works: [] },
+    { key: 'later', label: '以降', date: '', works: [] },
+    { key: 'undecided', label: '更新未定', date: '', works: [] },
+    { key: 'unlikely', label: '更新なさそう', date: '', works: [] },
+    { key: 'completed', label: '読了', date: '', works: [] },
+  ];
+  const get = (key) => groups.find((g) => g.key === key);
+  for (const w of works) {
+    if (w.state !== 'scheduled' || !w.next_update_date) {
+      get(w.state)?.works.push(w);
+      continue;
+    }
+    const d = w.next_update_date;
+    if (d <= today) get('today').works.push(w);
+    else if (d === addDays(today, 1)) get('tomorrow').works.push(w);
+    else if (d <= addDays(today, 7)) get('week').works.push(w);
+    else get('later').works.push(w);
+  }
+  return groups.filter((g) => g.works.length > 0);
+}
+
+function makeWorkRow(work) {
+  const row = tpl('work-row-template');
+  if (!row) return null;
+  row.dataset.id = work.id;
+  row.dataset.source = work.date_source || '';
+  const img = row.querySelector('[data-bind="thumb"]');
+  if (img) img.src = work.thumbnail_url || placeholder(work.title, work.plugin_id);
+  const link = row.querySelector('[data-bind="title"]');
+  if (link) {
+    link.textContent = work.title;
+    link.href = work.url || '#';
+  }
+  setText(row, 'star', work.starred ? '★' : '');
+  setText(row, 'site', siteLabel(work.plugin_id));
+  setText(row, 'unread', work.unread_note || '');
+  setText(row, 'episode', work.last_episode_label || '');
+  setText(row, 'memo', work.memo || '');
+  setText(row, 'date', shortDate(work.next_update_date, work.date_confidence));
+  const dateNode = row.querySelector('[data-bind="date"]');
+  if (work.date_confidence === 'estimated') dateNode.classList.add('estimated');
+  setText(row, 'source', sourceLabel[work.date_source] || '');
+  const delayed = row.querySelector('[data-bind="delayed"]');
+  if (work.date_confidence === 'estimated' && work.next_update_date && work.next_update_date < todayIso()) {
+    delayed.textContent = '更新が遅れている';
+  } else {
+    delayed.remove();
+  }
+  if (work.state === 'completed') row.querySelector('[data-action="read"]')?.remove();
+  return row;
+}
+
+function renderWorks() {
+  const root = $('work-groups');
+  if (!root) return;
+  root.innerHTML = '';
+  const tab = document.querySelector('.tab.active')?.dataset.filter || 'all';
+  const site = $('site-filter')?.value || '';
+  const starred = $('star-filter')?.checked;
+  const q = ($('search')?.value || '').trim().toLowerCase();
+
+  const filtered = state.works.filter((w) => {
+    if (tab !== 'all' && w.state !== tab) return false;
+    if (site && w.plugin_id !== site) return false;
+    if (starred && !w.starred) return false;
+    if (q && !`${w.title} ${w.memo} ${w.unread_note}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  for (const group of groupWorks(filtered, todayIso())) {
+    const section = tpl('group-template');
+    setText(section, 'label', group.label);
+    setText(section, 'date', group.date || '');
+    setText(section, 'count', `${group.works.length} 件`);
+    const list = section.querySelector('[data-bind="rows"]');
+    for (const w of group.works) {
+      const row = makeWorkRow(w);
+      if (row) list.appendChild(row);
+    }
+    root.appendChild(section);
+  }
+}
+
+function renderBacklog() {
+  const root = $('backlog-section');
+  const intro = $('backlog-intro');
+  if (!root || !intro) return;
+  root.innerHTML = '';
+  if (!state.events.length) {
+    intro.hidden = true;
+    return;
+  }
+  intro.hidden = false;
+  const byDate = new Map();
+  for (const e of state.events) {
+    if (!byDate.has(e.episode_date)) byDate.set(e.episode_date, []);
+    byDate.get(e.episode_date).push(e);
+  }
+  const dates = [...byDate.keys()].sort();
+  $('backlog-range').textContent = `${dates[0]} 〜 ${dates[dates.length - 1]} ・ ${state.events.length} 話`;
+  for (const date of dates) {
+    const events = byDate.get(date);
+    const section = tpl('backlog-day-template');
+    setText(section, 'date', shortDate(date));
+    setText(section, 'weekday', `(${weekdayJa(date)})`);
+    setText(section, 'count', `${events.length} 作品`);
+    const list = section.querySelector('[data-bind="rows"]');
+    for (const e of events) {
+      const row = tpl('backlog-row-template');
+      row.dataset.eventId = e.id;
+      const img = row.querySelector('[data-bind="thumb"]');
+      if (img) img.src = e.thumbnail_url || e.work_thumbnail_url || placeholder(e.work_title, e.plugin_id);
+      const link = row.querySelector('[data-bind="title"]');
+      link.textContent = e.work_title;
+      link.href = e.episode_url || e.work_url || '#';
+      setText(row, 'star', e.starred ? '★' : '');
+      setText(row, 'site', siteLabel(e.plugin_id));
+      setText(row, 'episode', e.episode_label || '');
+      list.appendChild(row);
+    }
+    root.appendChild(section);
+  }
+}
+
+function renderBanner(items = []) {
+  const root = $('today-updates');
+  if (!root) return;
+  root.innerHTML = '';
+  for (const item of items) {
+    const a = tpl('banner-item-template');
+    a.href = item.episodeUrl || '#';
+    setText(a, 'site', 'CW');
+    setText(a, 'title', item.title || item.code);
+    setText(a, 'episode', item.episodeLabel || '');
+    root.appendChild(a);
+  }
+  if (!items.length) {
+    const p = document.createElement('span');
+    p.className = 'panel-desc';
+    p.textContent = '当日の更新はまだ取得されていません（Cron が毎日チェックします）';
+    root.appendChild(p);
+  }
+}
+
+async function refresh() {
+  const [worksRes, eventsRes] = await Promise.all([
+    api('/api/works'), api('/api/unread-events'),
+  ]);
+  state.works = worksRes.works || [];
+  state.events = eventsRes.events || [];
+  $('today-label').textContent = `今日 ${shortDate(todayIso())}(${weekdayJa(todayIso())})`;
+  const select = $('site-filter');
+  if (select) {
+    const current = select.value;
+    const sites = [...new Set(state.works.map((w) => w.plugin_id))].sort();
+    select.innerHTML = '<option value="">すべてのサイト</option>' +
+      sites.map((s) => `<option value="${s}">${siteLabel(s)}</option>`).join('');
+    select.value = current;
+  }
+  renderWorks();
+  renderBacklog();
+}
+
+function openModal(work = null) {
+  const modal = $('edit-modal');
+  if (!modal) return;
+  $('modal-title').textContent = work ? '作品を編集' : '作品を追加';
+  $('edit-id').value = work?.id || '';
+  $('f-title').value = work?.title || '';
+  $('f-url').value = work?.url || '';
+  $('f-state').value = work?.state || 'undecided';
+  $('f-date').value = work?.next_update_date || '';
+  $('f-mode').value = work?.date_mode || 'inherit';
+  $('f-cadence').value = work?.cadence_json || '';
+  $('f-memo').value = work?.memo || '';
+  $('f-starred').checked = Boolean(work?.starred);
+  modal.hidden = false;
+}
+
+async function saveWorkForm(event) {
+  event.preventDefault();
+  const id = $('edit-id').value;
+  const body = {
+    title: $('f-title').value.trim(),
+    url: $('f-url').value.trim(),
+    state: $('f-state').value,
+    date_mode: $('f-mode').value,
+    cadence_json: $('f-cadence').value.trim() || null,
+    memo: $('f-memo').value,
+    starred: $('f-starred').checked ? 1 : 0,
+    next_update_date: $('f-date').value || null,
+  };
+  if (id) await api(`/api/works/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+  else await api('/api/works', { method: 'POST', body: JSON.stringify(body) });
+  $('edit-modal').hidden = true;
+  toast('保存しました');
+  await refresh();
+}
+
+async function initSettings() {
+  const { settings } = await api('/api/settings');
+  const radio = document.querySelector(`input[name="date_mode_default"][value="${settings.date_mode_default}"]`);
+  if (radio) radio.checked = true;
+  $('auto-check').checked = settings.auto_check_enabled !== 'false';
+  $('interval').value = settings.check_interval_days;
+  $('daily-new').checked = settings.daily_new_enabled !== 'false';
+  $('delay').value = settings.delay_cycles;
+  $('auto-url').checked = settings.auto_url_update !== 'false';
+}
+
+async function saveSettings() {
+  const body = {
+    date_mode_default: document.querySelector('input[name="date_mode_default"]:checked')?.value || 'date',
+    auto_check_enabled: $('auto-check').checked ? 'true' : 'false',
+    check_interval_days: $('interval').value,
+    daily_new_enabled: $('daily-new').checked ? 'true' : 'false',
+    delay_cycles: $('delay').value,
+    auto_url_update: $('auto-url').checked ? 'true' : 'false',
+  };
+  await api('/api/settings', { method: 'PATCH', body: JSON.stringify(body) });
+  toast('設定を保存しました');
+}
+
+async function initCapture() {
+  const params = new URLSearchParams(location.search);
+  const url = params.get('url') || '';
+  const title = params.get('title') || '';
+  $('cap-url').textContent = url;
+  $('cap-title').textContent = title;
+  const { plugin, externalId, work } = await api('/api/capture', {
+    method: 'POST', body: JSON.stringify({ url, title }),
+  });
+  $('cap-plugin').textContent = plugin.name;
+  $('cap-external-id').textContent = externalId;
+  $('cap-matched').textContent = work ? `「${work.title}」として登録済みです。` : 'この URL は未登録です。「新規登録として追加」から登録できます。';
+  $('capture-read').disabled = !work;
+  state.capture = { url, title, work };
+}
+
+async function initBookmarklet() {
+  const target = `${location.origin}/capture?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)`;
+  $('bookmarklet-link').href = `javascript:window.open('${target}')`;
+}
+
+document.addEventListener('click', async (event) => {
   const el = event.target.closest('[data-action]');
   if (!el) return;
   const action = el.dataset.action;
-  const title = el.dataset.title;
+  const row = el.closest('[data-id], [data-event-id]');
+  const id = row?.dataset.id;
+  const eventId = row?.dataset.eventId;
+  const work = state.works.find((w) => String(w.id) === id);
 
-  if (action === 'add' || action === 'edit') {
-    if (modal) modal.hidden = false;
-    return;
-  }
-  if (action === 'close-modal') {
-    if (modal) modal.hidden = true;
-    return;
-  }
-  if (action === 'read') {
-    showToast(`「${title || '作品'}」を読んだ → 次回更新日を取得して移動（プロトタイプ）`);
-    return;
-  }
-  if (action === 'check' || action === 'check-all') {
-    showToast('更新をチェック（プロトタイプ）');
-    return;
-  }
-  if (action === 'save-settings') {
-    showToast('設定を保存（プロトタイプ）');
-    return;
-  }
-  if (action === 'toggle-backlog') {
-    const section = document.getElementById('backlog-section');
-    if (section) {
+  try {
+    if (action === 'add') { openModal(); return; }
+    if (action === 'edit') { openModal(work); return; }
+    if (action === 'close-modal') { $('edit-modal').hidden = true; return; }
+    if (action === 'toggle-backlog') {
+      const section = $('backlog-section');
       section.hidden = !section.hidden;
-      el.textContent = section.hidden ? '未読スタックを表示（プロトタイプ）' : '通常表示に切り替え（プロトタイプ）';
+      el.textContent = section.hidden ? '未読スタックを表示' : '未読スタックを隠す';
+      return;
     }
-    return;
+    if (action === 'read' && id) {
+      await api(`/api/works/${id}/read`, { method: 'POST' });
+      toast(`「${work?.title}」を読んだ`);
+      await refresh();
+      return;
+    }
+    if (action === 'read-event' && eventId) {
+      await api(`/api/unread-events/${eventId}/read`, { method: 'POST' });
+      toast('この話を読んだ');
+      await refresh();
+      return;
+    }
+    if (action === 'check' && id) {
+      await api(`/api/works/${id}/check`, { method: 'POST' });
+      toast('更新をチェックしました');
+      await refresh();
+      return;
+    }
+    if (action === 'check-all') {
+      await api('/api/checks/undecided', { method: 'POST' });
+      toast('更新未定の作品をチェックしました');
+      await refresh();
+      return;
+    }
+    if (action === 'save-settings') { await saveSettings(); return; }
+    if (action === 'close') { location.href = '/'; return; }
+    if (action === 'add' && page === 'capture') return;
+  } catch (err) {
+    toast(`エラー: ${err.message}`);
   }
-  if (action === 'close') {
-    showToast('閉じる（プロトタイプ）');
-  }
-});
-
-document.addEventListener('click', (event) => {
-  const tab = event.target.closest('.tab');
-  if (!tab) return;
-  document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-  tab.classList.add('active');
-  showToast(`フィルタ: ${tab.textContent}（プロトタイプ）`);
 });
 
 document.addEventListener('submit', (event) => {
-  if (event.target.matches('.edit-form')) {
-    event.preventDefault();
-    if (modal) modal.hidden = true;
-    showToast('作品を保存（プロトタイプ）');
+  if (event.target.matches('#edit-form')) saveWorkForm(event);
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target.matches('.tab')) {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    event.target.classList.add('active');
+    renderWorks();
+  } else if (event.target.matches('#site-filter, #star-filter')) {
+    renderWorks();
   }
 });
+document.addEventListener('input', (event) => {
+  if (event.target.matches('#search')) renderWorks();
+});
+
+(async () => {
+  try {
+    if (page === 'index') {
+      await refresh();
+      const { todayItems } = await api('/api/checks/new', { method: 'POST' });
+      renderBanner(todayItems || []);
+    } else if (page === 'settings') await initSettings();
+    else if (page === 'capture') await initCapture();
+    else if (page === 'bookmarklet') await initBookmarklet();
+  } catch (err) {
+    toast(`読み込みエラー: ${err.message}`);
+  }
+})();

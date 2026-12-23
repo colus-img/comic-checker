@@ -12,7 +12,7 @@ html lang="ja"
 					span.brand-mark C
 					span.brand-name コミック更新チェック
 			.header-actions
-				span.today-label = '今日 ' + todayLabel
+				span.today-label#today-label
 				button.btn.btn-primary type="button" data-action="check-all" 更新をチェック
 				button.btn type="button" data-action="add" + 作品を追加
 		nav.site-nav

@@ -6,32 +6,32 @@ section.panel
 	h2 検出したページ
 	dl.kv
 		dt URL
-		dd = capture.url
+		dd#cap-url
 		dt ページタイトル
-		dd = capture.title
+		dd#cap-title
 		dt 判定したプラグイン
-		dd = capture.plugin
+		dd#cap-plugin
 		dt 作品ID
-		dd = capture.externalId
+		dd#cap-external-id
 
 section.panel
 	h2 取得できた情報
 	dl.kv
 		dt 最新話
-		dd = capture.latestEpisode
+		dd#cap-episode
 		dt 最新更新日
-		dd = capture.latestEpisodeDate
+		dd#cap-episode-date
 		dt 次回更新予定日
-		dd = capture.nextUpdateDate
+		dd#cap-next-date
 		dt 状態
-		dd = capture.status
+		dd#cap-status
 
 .capture-actions
-	button.btn.btn-primary type="button" data-action="read" data-title=capture.matchedTitle 読んだ（次回更新日を反映して移動）
+	button.btn.btn-primary type="button" data-action="read" id="capture-read" 読んだ（次回更新日を反映して移動）
 	button.btn type="button" data-action="add" 新規登録として追加
 	button.btn type="button" data-action="close" 何もしない
 
 section.panel.matched
 	h2 照合結果
-	p = capture.matchedTitle + ' として登録済みです。'
+	p#cap-matched
 	p.panel-desc 未登録の場合は「新規登録として追加」から、タイトル・URL・更新日モードを確認して登録できます。

@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createWorker } from '../src/worker.mjs';
+import { loadPlugins } from '../src/core/plugins.mjs';
+import { createDb } from '../src/db/d1.mjs';
+import { createFakeD1 } from './helpers/fake-d1.mjs';
+
+const ENV = { PASSCODE: 'test-pass', ASSETS: { fetch: async () => new Response('static', { status: 200 }) } };
+
+function setup() {
+  const db = createDb(createFakeD1());
+  const plugins = new Map(loadPlugins());
+  plugins.set('comic-walker', {
+    id: 'comic-walker',
+    name: 'Comic Walker',
+    match: (url) => url.hostname === 'comic-walker.com',
+    extractWorkId: (url) => url.pathname.match(/(KC_[A-Za-z0-9_]+)/)?.[1] || null,
+    async fetchWork() {
+      return { nextUpdateDate: '2027-01-05', latestEpisode: '第2話', episodes: [] };
+    },
+  });
+  const worker = createWorker(ENV, { plugins, db });
+  return { worker, db };
+}
+
+async function login(worker) {
+  const res = await worker.fetch(new Request('https://example.com/api/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ passcode: 'test-pass' }),
+  }), ENV, {});
+  assert.equal(res.status, 200);
+  return res.headers.get('set-cookie').split(';')[0];
+}
+
+test('API requires a session cookie and login issues one', async () => {
+  const { worker } = setup();
+  const unauth = await worker.fetch(new Request('https://example.com/api/works'), ENV, {});
+  assert.equal(unauth.status, 401);
+  const cookie = await login(worker);
+  assert.match(cookie, /^cc_session=/);
+  const authed = await worker.fetch(new Request('https://example.com/api/works', { headers: { cookie } }), ENV, {});
+  assert.equal(authed.status, 200);
+});
+
+test('work CRUD, manual date and read flow preserve the manual next date', async () => {
+  const { worker } = setup();
+  const cookie = await login(worker);
+  const headers = { cookie, 'content-type': 'application/json' };
+
+  const created = await worker.fetch(new Request('https://example.com/api/works', {
+    method: 'POST', headers,
+    body: JSON.stringify({
+      title: '★宝石商のメイド',
+      url: 'https://comic-walker.com/detail/KC_001268_S?episodeType=latest',
+      state: 'undecided',
+      unread_note: '2-20話未読',
+    }),
+  }), ENV, {});
+  assert.equal(created.status, 201);
+  const work = (await created.json()).work;
+  assert.equal(work.plugin_id, 'comic-walker');
+
+  const listed = await (await worker.fetch(new Request('https://example.com/api/works', { headers: { cookie } }), ENV, {})).json();
+  assert.equal(listed.works.length, 1);
+
+  const patched = await (await worker.fetch(new Request(`https://example.com/api/works/${work.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ next_update_date: '2026-12-28' }),
+  }), ENV, {})).json();
+  assert.equal(patched.work.next_update_date, '2026-12-28');
+  assert.equal(patched.work.date_source, 'manual');
+
+  const read = await (await worker.fetch(new Request(`https://example.com/api/works/${work.id}/read`, {
+    method: 'POST', headers: { cookie },
+  }), ENV, {})).json();
+  assert.equal(read.work.next_update_date, '2026-12-28');
+  assert.equal(read.work.read_up_to, '第2話');
+  assert.equal(read.work.unread_note, '2-20話未読');
+});
+
+test('POST /api/plugins/test resolves plugin by URL', async () => {
+  const { worker } = setup();
+  const cookie = await login(worker);
+  const res = await worker.fetch(new Request('https://example.com/api/plugins/test', {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ url: 'https://comic-walker.com/detail/KC_000696_S?episodeType=latest' }),
+  }), ENV, {});
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.plugin.id, 'comic-walker');
+  assert.equal(body.externalId, 'KC_000696_S');
+});

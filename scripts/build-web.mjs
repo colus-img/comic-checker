@@ -2,7 +2,7 @@
 // 依存: slm-neo, stylus（いずれも devDependencies）
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import slm from 'slm-neo';
 import stylus from 'stylus';
 
@@ -17,21 +17,8 @@ const titles = {
   capture: '受け取り画面',
 };
 
-const captureSample = {
-  url: 'https://comic-walker.com/detail/KC_001268_S?episodeType=latest',
-  title: '【第21話】宝石商のメイド | Comic Walker',
-  plugin: 'comic-walker',
-  externalId: 'KC_001268_S',
-  latestEpisode: '第21話',
-  latestEpisodeDate: '2026/12/23',
-  nextUpdateDate: '2026/12/30',
-  status: '連載中',
-  matchedTitle: '★宝石商のメイド',
-};
-
 export async function build() {
   await fs.mkdir(distDir, { recursive: true });
-  const data = await import(pathToFileURL(path.join(srcDir, 'prototype-data.mjs')).href + '?t=' + Date.now());
   const files = (await fs.readdir(srcDir)).filter((f) => f.endsWith('.slm') && f !== 'layout.slm');
 
   for (const file of files) {
@@ -39,9 +26,7 @@ export async function build() {
     const filename = path.join(srcDir, file);
     const source = await fs.readFile(filename, 'utf8');
     const html = await slm.renderAsync(source, {
-      ...data,
       page: { id, title: titles[id] || id },
-      capture: data.capture || captureSample,
     }, {
       basePath: srcDir,
       filename,
@@ -57,7 +42,7 @@ export async function build() {
       .render((err, result) => (err ? reject(err) : resolve(result)));
   });
   await fs.writeFile(path.join(distDir, 'style.css'), css, 'utf8');
-  await fs.copyFile(path.join(srcDir, 'prototype.js'), path.join(distDir, 'app.js'));
+  await fs.copyFile(path.join(srcDir, 'app.js'), path.join(distDir, 'app.js'));
 
   return { pages: files.length, out: distDir };
 }

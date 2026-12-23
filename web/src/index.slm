@@ -4,44 +4,15 @@ section.banner
 	.banner-head
 		h2 今日の更新（/new）
 		span.banner-note | /new は当日分のみ表示・作品データは自動変更しません
-	.banner-items
-		- for item of todayUpdates
-			a.banner-item href=item.url target="_blank" rel="noopener"
-				span.site-chip = item.site
-				span = item.title
-				span.episode = item.episode
+	.banner-items#today-updates
 
-section.backlog-intro
+section.backlog-intro#backlog-intro hidden=true
 	.backlog-title
 		h2 未読の更新（溜まっている分）
-		span.backlog-range 12/15 〜 12/22 ・ 8話
-	button.btn.btn-small type="button" data-action="toggle-backlog" id="backlog-toggle" 通常表示に切り替え（プロトタイプ）
+		span.backlog-range#backlog-range
+	button.btn.btn-small type="button" data-action="toggle-backlog" id="backlog-toggle" 未読スタックを隠す
 
 #backlog-section
-	- for day of backlogGroups
-		section.group.backlog-group
-			.group-head
-				h2.group-title
-					= day.date
-					span.group-date = '(' + day.weekday + ')'
-				span.group-count = day.works.length + ' 作品'
-			.work-list
-				- for item of day.works
-					.work-row
-						.work-thumb
-							img src=item.thumb alt="" loading="lazy"
-						.work-main
-							.work-line
-								- if item.starred
-									span.star ★
-								a.work-title href=item.url target="_blank" rel="noopener" = item.title
-								span.site-chip = item.site
-								span.episode = item.latestEpisode
-								- if item.unreadNote
-									span.unread = item.unreadNote
-						.work-side
-							.work-actions
-								button.btn.btn-read type="button" data-action="read" data-title=item.title 読んだ ✓
 
 .toolbar
 	.tabs
@@ -51,63 +22,26 @@ section.backlog-intro
 		button.tab type="button" data-filter="unlikely" 更新なさそう
 		button.tab type="button" data-filter="completed" 読了
 	.filters
-		select aria-label="サイトで絞る"
-			option すべてのサイト
-			option Comic Walker
-			option コミックDAYS
-			option ヤンマガWeb
+		select#site-filter aria-label="サイトで絞る"
+			option value="" すべてのサイト
 		label.star-filter
-			input type="checkbox"
+			input#star-filter type="checkbox"
 			span ★ のみ
-		input.search type="search" placeholder="作品名・メモで検索"
+		input#search.search type="search" placeholder="作品名・メモで検索"
 
-- for group of groups
-	section.group data-group=group.key
-		.group-head
-			h2.group-title
-				= group.label
-				- if group.date
-					span.group-date = group.date
-			span.group-count = group.works.length + ' 件'
-		.work-list
-			- for work of group.works
-				.work-row data-source=work.source
-					.work-thumb
-						img src=work.thumb alt="" loading="lazy"
-					.work-main
-						.work-line
-							- if work.starred
-								span.star ★
-							a.work-title href=work.url target="_blank" rel="noopener" = work.title
-							span.site-chip = work.site
-							- if work.unreadNote
-								span.unread = work.unreadNote
-							- if work.latestEpisode
-								span.episode = work.latestEpisode
-						- if work.memo
-							.work-memo = work.memo
-					.work-side
-						.work-date
-							span.date-label class=(work.estimated ? 'estimated' : '') = work.dateLabel
-							span.source-tag = sourceLabel[work.source]
-						- if work.delayed
-							span.delayed 更新が遅れている
-						.work-actions
-							- if group.key !== 'completed'
-								button.btn.btn-read type="button" data-action="read" data-title=work.title 読んだ ✓
-							button.btn.btn-small type="button" data-action="check" data-title=work.title 再チェック
-							button.btn.btn-small type="button" data-action="edit" data-title=work.title 編集
+#work-groups
 
 #edit-modal.modal hidden=true
 	.modal-backdrop data-action="close-modal"
 	.modal-body
 		.modal-head
-			h2 作品を追加 / 編集
+			h2#modal-title 作品を追加 / 編集
 			button.btn.btn-small type="button" data-action="close-modal" 閉じる
-		form.edit-form
+		form.edit-form#edit-form
+			input#edit-id type="hidden" name="id"
 			.field
 				label for="f-title" 作品名
-				input#f-title type="text" name="title" placeholder="例：★宝石商のメイド"
+				input#f-title type="text" name="title" required=true
 			.field
 				label for="f-url" URL
 				input#f-url type="url" name="url" placeholder="https://comic-walker.com/detail/..."
@@ -115,35 +49,88 @@ section.backlog-intro
 				.field
 					label for="f-state" 状態
 					select#f-state name="state"
-						option 更新日あり
-						option 更新未定
-						option 更新なさそう
-						option 読了
+						option value="scheduled" 更新日あり
+						option value="undecided" 更新未定
+						option value="unlikely" 更新なさそう
+						option value="completed" 読了
 				.field
 					label for="f-date" 次回更新日
 					input#f-date type="date" name="date"
 			.field
 				label for="f-mode" 更新日の扱い
-				select#f-mode name="dateMode"
-					option 全体設定に従う（既定: 日付ベース）
-					option date（サイトの日付を優先）
-					option cadence（周期から ? 付きで計算）
+				select#f-mode name="date_mode"
+					option value="inherit" 全体設定に従う
+					option value="date" date（サイトの日付を優先）
+					option value="cadence" cadence（周期から ? 付きで計算）
 			.field
-				label for="f-cadence" 更新周期（cadence モード用）
-				select#f-cadence name="cadence"
-					option 設定しない
-					option 毎週（曜日指定）
-					option 隔週
-					option 第N曜日
-					option 毎月N日
-					option N日周期
-					option 変動・不定期（候補日を手で選ぶ）
+				label for="f-cadence" 更新周期（cadence モード用・JSON）
+				input#f-cadence type="text" name="cadence_json" placeholder='{"type":"weekly","weekdays":[3]}'
 			.field
 				label for="f-memo" メモ（曜日メモ・履歴など）
 				textarea#f-memo name="memo" rows="3"
 			label.checkbox
-				input type="checkbox" name="starred"
+				input#f-starred type="checkbox" name="starred"
 				span | ★ をつける
 			.modal-actions
 				button.btn type="button" data-action="close-modal" キャンセル
 				button.btn.btn-primary type="submit" 保存
+
+template#banner-item-template
+	a.banner-item href="" target="_blank" rel="noopener"
+		span.site-chip data-bind="site"
+		span data-bind="title"
+		span.episode data-bind="episode"
+
+template#backlog-day-template
+	section.group.backlog-group
+		.group-head
+			h2.group-title
+				span data-bind="date"
+				span.group-date data-bind="weekday"
+			span.group-count data-bind="count"
+		.work-list data-bind="rows"
+
+template#backlog-row-template
+	.work-row
+		.work-thumb
+			img alt="" loading="lazy" data-bind="thumb"
+		.work-main
+			.work-line
+				span.star data-bind="star"
+				a.work-title href="" target="_blank" rel="noopener" data-bind="title"
+				span.site-chip data-bind="site"
+				span.episode data-bind="episode"
+		.work-side
+			.work-actions
+				button.btn.btn-read type="button" data-action="read-event" 読んだ ✓
+
+template#group-template
+	section.group
+		.group-head
+			h2.group-title
+				span data-bind="label"
+				span.group-date data-bind="date"
+			span.group-count data-bind="count"
+		.work-list data-bind="rows"
+
+template#work-row-template
+	.work-row
+		.work-thumb
+			img alt="" loading="lazy" data-bind="thumb"
+		.work-main
+			.work-line
+				span.star data-bind="star"
+				a.work-title href="" target="_blank" rel="noopener" data-bind="title"
+				span.site-chip data-bind="site"
+				span.unread data-bind="unread"
+				span.episode data-bind="episode"
+			.work-memo data-bind="memo"
+		.work-side
+			.work-date
+				span.date-label data-bind="date"
+				span.source-tag data-bind="source"
+			span.delayed data-bind="delayed"
+			.work-actions
+				button.btn.btn-read type="button" data-action="read" 読んだ ✓
+				button.btn.btn-small type="button" data-action="check" 再チェック
+				button.btn.btn-small type="button" data-action="edit" 編集

@@ -10,10 +10,9 @@ section.panel
 		li 開いた受け取り画面で、作品の照合結果を確認して「読んだ」または「新規登録」を押す
 
 .bookmarklet-box
-	a.bookmarklet-link href="javascript:window.open('https://comic-checker.example.com/capture?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title))"
+	a.bookmarklet-link#bookmarklet-link href="#"
 		| ★ このコミックを読んだ
 	p.panel-desc 拡張のインストールは不要です。HTTPS のページからそのまま開けるため、CORS や mixed content の問題もありません。
-	p.panel-desc 実装時は、デプロイ先の URL（例：https://xxx.workers.dev/capture）に差し替えます。
 
 section.panel
 	h2 対応予定
