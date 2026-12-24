@@ -1,6 +1,6 @@
 import { fetchWork as runFetchWork, resolveByUrl } from './plugins.mjs';
 import { computeNextDate } from './cadence.mjs';
-import { todayIso } from './helpers.mjs';
+import { todayIso, addDaysIso } from './helpers.mjs';
 
 export async function recordEpisodes(db, workId, episodes = []) {
   for (const ep of episodes) {
@@ -23,7 +23,13 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
     patch.last_episode_date = result.latestEpisodeDate || null;
     patch.last_episode_url = result.latestEpisodeUrl || null;
   }
-  await recordEpisodes(db, work.id, result.episodes);
+  // 全話履歴を毎回 INSERT しない: 前回観測より新しい話だけを記録する。
+  // 初回観測時は直近14日分だけを未読スタックに載せる（履歴の遡り防止）。
+  const cutoff = work.last_episode_date;
+  const recentCutoff = addDaysIso(todayIso(now), -14);
+  const observed = (result.episodes || []).filter((ep) => ep?.episodeDate
+    && (cutoff ? ep.episodeDate > cutoff : ep.episodeDate > recentCutoff));
+  await recordEpisodes(db, work.id, observed);
 
   const manualOverride = work.date_source === 'manual' && !allowOverride;
   if (!manualOverride) {
@@ -52,10 +58,11 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
   else if (result.status === 'hiatus') patch.state = 'undecided';
 
   const updated = await db.updateWork(work.id, patch);
+  const { episodes: _episodes, ...summary } = result;
   await db.appendCheckLog({
     work_id: work.id,
     plugin_id: plugin.id,
-    result_json: JSON.stringify(result),
+    result_json: JSON.stringify({ ...summary, episodeCount: (result.episodes || []).length }),
     error: null,
     applied: true,
   });
@@ -66,6 +73,7 @@ export async function checkWork(db, plugins, workId, now = new Date(), { allowOv
   const work = await db.getWork(workId);
   if (!work) return { work: null, result: null, error: 'work not found' };
   const plugin = plugins.get(work.plugin_id) || resolveByUrl(plugins, work.url).plugin;
+  if (plugin.id === 'manual') return { work, result: null, error: null, skipped: true };
   const { result, error } = await runFetchWork(plugin, work, { now });
 
   if (error || !result) {

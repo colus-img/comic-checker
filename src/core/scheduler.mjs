@@ -1,20 +1,15 @@
 import { fetchNewUpdates, resolveByUrl } from './plugins.mjs';
 import { checkWork, listWorks } from './works.mjs';
-import { todayIso } from './helpers.mjs';
-
-function addDaysIso(iso, days) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return todayIso(new Date(y, m - 1, d + days));
-}
+import { todayIso, addDaysIso } from './helpers.mjs';
 
 async function seedQueue(db, today) {
   await db.raw.prepare(
     "INSERT OR IGNORE INTO check_queue (work_id, due_at) " +
-    "SELECT id, ? FROM works WHERE state IN ('scheduled', 'undecided')",
+    "SELECT id, ? FROM works WHERE state IN ('scheduled', 'undecided') AND plugin_id <> 'manual'",
   ).bind(today).run();
 }
 
-export async function runCronBatch(db, plugins, now = new Date(), { maxWorks = 8 } = {}) {
+export async function runCronBatch(db, plugins, now = new Date(), { maxWorks = 2 } = {}) {
   const today = todayIso(now);
   if (await db.getSetting('auto_check_enabled', 'true') === 'false') {
     return { processed: 0, errors: [] };
@@ -36,13 +31,31 @@ export async function runCronBatch(db, plugins, now = new Date(), { maxWorks = 8
 
 export async function runDailyNew(db, plugins, now = new Date(), items = null) {
   const today = todayIso(now);
+
+  // 画面表示のたびに /new を取りに行かない: 当日分はDBのイベントから返す
+  if (items === null && await db.getSetting('last_daily_new') === today) {
+    const events = (await db.listUnreadEvents()).filter((e) => e.episode_date === today);
+    return {
+      todayItems: events.map((e) => ({
+        title: e.work_title,
+        episodeLabel: e.episode_label,
+        episodeUrl: e.episode_url || e.work_url,
+        thumbnailUrl: e.thumbnail_url || e.work_thumbnail_url,
+        episodeDate: e.episode_date,
+      })),
+      cached: true,
+      errors: [],
+    };
+  }
+
+  const errors = [];
   let collected = items;
   if (collected === null) {
     collected = [];
     for (const plugin of plugins.values()) {
       if (plugin.id === 'manual' || typeof plugin.fetchNewUpdates !== 'function') continue;
       const { items: fetched, error } = await fetchNewUpdates(plugin, { now });
-      if (error) continue;
+      if (error) { errors.push({ pluginId: plugin.id, error }); continue; }
       collected.push(...fetched);
     }
   }
@@ -50,7 +63,7 @@ export async function runDailyNew(db, plugins, now = new Date(), items = null) {
 
   // 当日の更新を update_events に記録するだけで、works の予定日・anchor は変更しない
   const works = await listWorks(db);
-  const byExternal = new Map(works.filter((w) => w.plugin_id === 'comic-walker').map((w) => [w.external_id, w]));
+  const byExternal = new Map(works.map((w) => [w.external_id, w]));
   const byUrl = new Map(works.map((w) => [w.url, w]));
   for (const item of todayItems) {
     const work = byExternal.get(item.code) || byUrl.get(item.episodeUrl);
@@ -63,8 +76,9 @@ export async function runDailyNew(db, plugins, now = new Date(), items = null) {
       thumbnail_url: item.thumbnailUrl || '',
     });
   }
-  await db.setSetting('last_daily_new', today);
-  return { todayItems };
+  // 取得に失敗した日は「完了」扱いにせず、次回Cronで再試行させる
+  if (errors.length === 0) await db.setSetting('last_daily_new', today);
+  return { todayItems, cached: false, errors };
 }
 
 export async function matchCapture(db, plugins, url, title = '') {

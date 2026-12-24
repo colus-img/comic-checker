@@ -4,6 +4,7 @@ import { createWorker } from '../src/worker.mjs';
 import { loadPlugins } from '../src/core/plugins.mjs';
 import { createDb } from '../src/db/d1.mjs';
 import { createFakeD1 } from './helpers/fake-d1.mjs';
+import { todayIso } from '../src/core/helpers.mjs';
 
 const ENV = { PASSCODE: 'test-pass', ASSETS: { fetch: async () => new Response('static', { status: 200 }) } };
 
@@ -75,6 +76,68 @@ test('work CRUD, manual date and read flow preserve the manual next date', async
   assert.equal(read.work.next_update_date, '2026-12-28');
   assert.equal(read.work.read_up_to, '第2話');
   assert.equal(read.work.unread_note, '2-20話未読');
+});
+
+test('missing PASSCODE fails closed instead of exposing the API', async () => {
+  const { worker } = setup();
+  const env = { ...ENV, PASSCODE: '' };
+  const res = await worker.fetch(new Request('https://example.com/api/works'), env, {});
+  assert.equal(res.status, 401);
+  const login = await worker.fetch(new Request('https://example.com/api/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ passcode: '' }),
+  }), env, {});
+  assert.equal(login.status, 401);
+});
+
+test('duplicate POST /api/works returns the existing work instead of 500', async () => {
+  const { worker } = setup();
+  const cookie = await login(worker);
+  const headers = { cookie, 'content-type': 'application/json' };
+  const payload = JSON.stringify({
+    title: '重複テスト',
+    url: 'https://comic-walker.com/detail/KC_001268_S?episodeType=latest',
+    state: 'undecided',
+  });
+  const first = await worker.fetch(new Request('https://example.com/api/works', { method: 'POST', headers, body: payload }), ENV, {});
+  assert.equal(first.status, 201);
+  const second = await worker.fetch(new Request('https://example.com/api/works', { method: 'POST', headers, body: payload }), ENV, {});
+  assert.equal(second.status, 200);
+  const body = await second.json();
+  assert.equal(body.work.title, '重複テスト');
+  assert.equal(body.duplicated, true);
+});
+
+test('POST /api/capture can fetch observed info for the capture screen', async () => {
+  const { worker } = setup();
+  const cookie = await login(worker);
+  const res = await worker.fetch(new Request('https://example.com/api/capture', {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ url: 'https://comic-walker.com/detail/KC_001268_S?episodeType=latest', title: '宝石商のメイド', fetch: true }),
+  }), ENV, {});
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.plugin.id, 'comic-walker');
+  assert.equal(body.info.nextUpdateDate, '2027-01-05');
+  assert.equal(body.info.latestEpisode, '第2話');
+});
+
+test('scheduled cron processes at most two works per invocation', async () => {
+  const { worker, db } = setup();
+  await db.setSetting('last_daily_new', todayIso(new Date()));
+  await db.setSetting('daily_new_enabled', 'true');
+  await db.setSetting('auto_check_enabled', 'true');
+  for (let i = 1; i <= 5; i++) {
+    const w = await db.insertWork({
+      title: `cron ${i}`, plugin_id: 'comic-walker', external_id: `KC_00000${i}_S`,
+      url: `https://comic-walker.com/detail/KC_00000${i}_S`, state: 'scheduled',
+    });
+    await db.setDueAt(w.id, '2000-01-01');
+  }
+  const result = await worker.scheduled({}, ENV, {});
+  assert.equal(result.mode, 'batch');
+  assert.equal(result.processed, 2);
 });
 
 test('POST /api/plugins/test resolves plugin by URL', async () => {

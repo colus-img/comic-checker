@@ -1,10 +1,25 @@
 import { BROWSER_USER_AGENT } from './constants.mjs';
 
+// Workers は UTC 前提のため、日本時間（JST）の暦日で統一する。
 export function todayIso(now = new Date()) {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now);
+}
+
+export function addDaysIso(iso, days) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d + days));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+}
+
+// JST の暦日を表す Date（曜日計算用に年月日だけをローカル Date 化する）
+export function toJstDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now);
+  const get = (t) => Number(parts.find((p) => p.type === t).value);
+  return new Date(get('year'), get('month') - 1, get('day'));
 }
 
 export function parseSlashDate(text, year) {

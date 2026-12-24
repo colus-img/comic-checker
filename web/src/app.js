@@ -90,7 +90,7 @@ function groupWorks(works, today) {
   const get = (key) => groups.find((g) => g.key === key);
   for (const w of works) {
     if (w.state !== 'scheduled' || !w.next_update_date) {
-      get(w.state)?.works.push(w);
+      (get(w.state) || get('undecided')).works.push(w);
       continue;
     }
     const d = w.next_update_date;
@@ -310,14 +310,18 @@ async function initCapture() {
   const title = params.get('title') || '';
   $('cap-url').textContent = url;
   $('cap-title').textContent = title;
-  const { plugin, externalId, work } = await api('/api/capture', {
-    method: 'POST', body: JSON.stringify({ url, title }),
+  const { plugin, externalId, work, candidate, info } = await api('/api/capture', {
+    method: 'POST', body: JSON.stringify({ url, title, fetch: true }),
   });
   $('cap-plugin').textContent = plugin.name;
   $('cap-external-id').textContent = externalId;
+  $('cap-episode').textContent = info?.latestEpisode || '—';
+  $('cap-episode-date').textContent = info?.latestEpisodeDate || '—';
+  $('cap-next-date').textContent = info?.nextUpdateDate || '—';
+  $('cap-status').textContent = info?.error ? `取得失敗: ${info.error}` : (info?.status || '—');
   $('cap-matched').textContent = work ? `「${work.title}」として登録済みです。` : 'この URL は未登録です。「新規登録として追加」から登録できます。';
   $('capture-read').disabled = !work;
-  state.capture = { url, title, work };
+  state.capture = { url, title, work, candidate };
 }
 
 async function initBookmarklet() {
@@ -326,6 +330,13 @@ async function initBookmarklet() {
 }
 
 document.addEventListener('click', async (event) => {
+  const tab = event.target.closest('.tab');
+  if (tab) {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    tab.classList.add('active');
+    renderWorks();
+    return;
+  }
   const el = event.target.closest('[data-action]');
   if (!el) return;
   const action = el.dataset.action;
@@ -335,6 +346,27 @@ document.addEventListener('click', async (event) => {
   const work = state.works.find((w) => String(w.id) === id);
 
   try {
+    if (page === 'capture' && action === 'read') {
+      const wid = state.capture?.work?.id;
+      if (!wid) return;
+      await api(`/api/works/${wid}/read`, { method: 'POST' });
+      toast('読んだとして記録しました');
+      location.href = '/';
+      return;
+    }
+    if (page === 'capture' && action === 'add') {
+      await api('/api/works', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: state.capture?.candidate?.title || state.capture?.title || state.capture?.url || '無題',
+          url: state.capture?.url || '',
+          state: 'undecided',
+        }),
+      });
+      toast('新規登録しました');
+      location.href = '/';
+      return;
+    }
     if (action === 'add') { openModal(); return; }
     if (action === 'edit') { openModal(work); return; }
     if (action === 'close-modal') { $('edit-modal').hidden = true; return; }
@@ -370,7 +402,6 @@ document.addEventListener('click', async (event) => {
     }
     if (action === 'save-settings') { await saveSettings(); return; }
     if (action === 'close') { location.href = '/'; return; }
-    if (action === 'add' && page === 'capture') return;
   } catch (err) {
     toast(`エラー: ${err.message}`);
   }
@@ -381,11 +412,7 @@ document.addEventListener('submit', (event) => {
 });
 
 document.addEventListener('change', (event) => {
-  if (event.target.matches('.tab')) {
-    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-    event.target.classList.add('active');
-    renderWorks();
-  } else if (event.target.matches('#site-filter, #star-filter')) {
+  if (event.target.matches('#site-filter, #star-filter')) {
     renderWorks();
   }
 });

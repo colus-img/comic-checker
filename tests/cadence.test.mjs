@@ -34,6 +34,12 @@ test('variable and missing cadences return null', () => {
   assert.equal(nextEstimatedDate(work(null), now), null);
 });
 
+test('invalid cadence JSON is treated as no cadence instead of throwing', () => {
+  const bad = { ...work(null), cadence_json: '{not json' };
+  assert.equal(nextEstimatedDate(bad, now), null);
+  assert.equal(typeof isDelayed({ ...bad, state: 'scheduled', date_confidence: 'estimated', next_update_date: '2026-12-01' }, now, 2), 'boolean');
+});
+
 test('computeNextDate honors date mode default and per-work override', () => {
   assert.deepEqual(computeNextDate(work({ type: 'weekly', weekdays: [3] }), now, 'date'), {
     date: null, confidence: 'confirmed', source: 'plugin',

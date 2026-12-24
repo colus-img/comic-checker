@@ -1,3 +1,16 @@
+import { toJstDate } from './helpers.mjs';
+
+function parseCadence(work) {
+  const raw = work.cadence_json;
+  if (!raw) return null;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 function parseIso(iso) {
   if (!iso || typeof iso !== 'string') return null;
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -48,12 +61,10 @@ function monthlyDayInMonth(year, month, day) {
 }
 
 export function nextEstimatedDate(work, now = new Date()) {
-  const cadence = typeof work.cadence_json === 'string'
-    ? JSON.parse(work.cadence_json || 'null')
-    : work.cadence_json;
+  const cadence = parseCadence(work);
   if (!cadence) return null;
 
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = toJstDate(now);
   const anchor = parseIso(cadence.anchor || work.cadence_anchor) || today;
 
   if (cadence.type === 'weekly') {
@@ -121,12 +132,10 @@ export function isDelayed(work, now = new Date(), cycles = 2) {
     return false;
   }
   const due = parseIso(work.next_update_date);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = toJstDate(now);
   const elapsed = daysBetween(due, today);
   if (elapsed <= 0) return false;
-  const cadence = typeof work.cadence_json === 'string'
-    ? JSON.parse(work.cadence_json || 'null')
-    : work.cadence_json;
+  const cadence = parseCadence(work);
   const missed = Math.floor(elapsed / periodDays(cadence)) + 1;
   return missed >= cycles;
 }

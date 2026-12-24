@@ -73,6 +73,34 @@ test('runCronBatch respects maxWorks, due_at and state, and schedules next due d
   assert.equal(calls.length, 2);
 });
 
+test('runDailyNew does not mark the day done when fetching /new fails', async () => {
+  const db = createDb(createFakeD1());
+  const plugins = new Map([
+    ['manual', loadPlugins().get('manual')],
+    ['comic-walker', { id: 'comic-walker', name: 'CW', match: () => true, extractWorkId: () => null, async fetchNewUpdates() { throw new Error('blocked'); } }],
+  ]);
+  const { errors } = await runDailyNew(db, plugins, NOW);
+  assert.equal(errors.length, 1);
+  assert.equal(await db.getSetting('last_daily_new'), null);
+});
+
+test('runDailyNew reuses the cache instead of refetching /new on every call', async () => {
+  const db = createDb(createFakeD1());
+  await makeWork(db, 'KC_000264_S');
+  await db.setSetting('last_daily_new', '2026-12-23');
+  await db.recordUpdateEvent({ work_id: 1, episode_date: '2026-12-23', episode_label: '第35話③', episode_url: 'https://example.com/e1' });
+  let fetched = 0;
+  const plugins = new Map([
+    ['manual', loadPlugins().get('manual')],
+    ['comic-walker', { id: 'comic-walker', name: 'CW', match: () => true, extractWorkId: () => null, async fetchNewUpdates() { fetched++; return []; } }],
+  ]);
+  const { todayItems, cached } = await runDailyNew(db, plugins, NOW);
+  assert.equal(fetched, 0);
+  assert.equal(cached, true);
+  assert.equal(todayItems.length, 1);
+  assert.equal(todayItems[0].episodeDate, '2026-12-23');
+});
+
 test('matchCapture finds registered works and returns a candidate for unknown URLs', async () => {
   const db = createDb(createFakeD1());
   const work = await makeWork(db, 'KC_000264_S');

@@ -39,6 +39,11 @@ test('parseSlashDate resolves yearless MM/DD and todayIso formats local date', (
   assert.equal(todayIso(new Date(2026, 11, 23)), '2026-12-23');
 });
 
+test('todayIso uses Japan date even when UTC is still previous day', () => {
+  assert.equal(todayIso(new Date('2026-12-22T16:00:00Z')), '2026-12-23');
+  assert.equal(todayIso(new Date('2026-12-23T14:59:00Z')), '2026-12-23');
+});
+
 test('update_events record, list unread and mark read', async () => {
   const db = createDb(createFakeD1());
   const work = await db.insertWork({

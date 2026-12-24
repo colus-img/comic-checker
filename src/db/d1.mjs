@@ -76,7 +76,7 @@ export function createDb(d1) {
     async listDueWorks(now, limit = 10) {
       return all(
         "SELECT w.* FROM check_queue q JOIN works w ON w.id = q.work_id " +
-        "WHERE q.due_at <= ? AND w.state IN ('scheduled', 'undecided') " +
+        "WHERE q.due_at <= ? AND w.state IN ('scheduled', 'undecided') AND w.plugin_id <> 'manual' " +
         'ORDER BY q.due_at ASC LIMIT ?',
         now, limit,
       );

@@ -1,4 +1,4 @@
-import { loadPlugins, resolveByUrl } from './core/plugins.mjs';
+import { loadPlugins, resolveByUrl, fetchWork as runPluginFetch } from './core/plugins.mjs';
 import { createDb } from './db/d1.mjs';
 import {
   markRead, checkWork, setNextDate, createWork, updateWork, deleteWork, listWorks,
@@ -27,7 +27,8 @@ function safeEqual(a, b) {
 }
 
 async function isAuthorized(request, env) {
-  if (!env.PASSCODE) return true;
+  // PASSCODE 未設定のまま公開しない（fail-closed）
+  if (!env.PASSCODE) return false;
   const cookie = request.headers.get('cookie') || '';
   const entry = cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${COOKIE_NAME}=`));
   if (!entry) return false;
@@ -61,6 +62,7 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     const method = request.method;
 
     if (path === '/api/login' && method === 'POST') {
+      if (!env.PASSCODE) return json({ error: 'passcode not configured' }, 401);
       const body = await request.json().catch(() => ({}));
       if (!safeEqual(String(body.passcode || ''), String(env.PASSCODE || ''))) {
         return json({ error: 'invalid passcode' }, 401);
@@ -91,10 +93,16 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     if (path === '/api/works' && method === 'POST') {
       const { url: workUrl, next_update_date, ...rest } = body;
       const resolved = workUrl ? resolveByUrl(plugins, workUrl) : null;
+      const pluginId = rest.plugin_id || resolved?.plugin.id || 'manual';
+      const externalId = rest.external_id || resolved?.externalId || workUrl || String(Date.now());
+      const existing = await db.raw.prepare(
+        'SELECT * FROM works WHERE plugin_id = ? AND external_id = ?',
+      ).bind(pluginId, externalId).first();
+      if (existing) return json({ work: existing, duplicated: true }, 200);
       const inserted = await createWork(db, {
         title: rest.title || '無題',
-        plugin_id: rest.plugin_id || resolved?.plugin.id || 'manual',
-        external_id: rest.external_id || resolved?.externalId || workUrl || String(Date.now()),
+        plugin_id: pluginId,
+        external_id: externalId,
         url: workUrl || rest.url || '',
         check_url: rest.check_url || workUrl || '',
         thumbnail_url: rest.thumbnail_url || '',
@@ -148,7 +156,7 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     }
 
     if (path === '/api/checks/undecided' && method === 'POST') {
-      const targets = (await listWorks(db, { state: 'undecided' })).slice(0, 4);
+      const targets = (await listWorks(db, { state: 'undecided' })).slice(0, 2);
       const results = [];
       for (const w of targets) results.push(await checkWork(db, plugins, w.id, new Date()));
       return json({ results });
@@ -176,11 +184,29 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     if (path === '/api/capture' && method === 'POST') {
       const { work, candidate } = await matchCapture(db, plugins, String(body.url || ''), String(body.title || ''));
       const plugin = plugins.get(candidate.pluginId);
+      let info = null;
+      if (body.fetch && plugin && plugin.id !== 'manual') {
+        const target = work || {
+          url: candidate.url, check_url: candidate.url, external_id: candidate.externalId,
+        };
+        const { result, error } = await runPluginFetch(plugin, target, { now: new Date() });
+        info = error
+          ? { error }
+          : {
+              nextUpdateDate: result?.nextUpdateDate || null,
+              latestEpisode: result?.latestEpisode || null,
+              latestEpisodeDate: result?.latestEpisodeDate || null,
+              latestEpisodeUrl: result?.latestEpisodeUrl || null,
+              thumbnailUrl: result?.thumbnailUrl || null,
+              status: result?.status || null,
+            };
+      }
       return json({
         plugin: { id: candidate.pluginId, name: plugin?.name || candidate.pluginId },
         externalId: candidate.externalId,
         work,
         candidate,
+        info,
       });
     }
     return json({ error: 'not found' }, 404);
@@ -204,7 +230,8 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
         const result = await runDailyNew(db, plugins, now);
         return { ok: true, mode: 'daily_new', todayItems: result.todayItems.length };
       }
-      const result = await runCronBatch(db, plugins, now, { maxWorks: 8 });
+      // Workers Free は1呼び出し10ms CPU。1ページのパースだけでも数ms使うため2件に絞る（*/15で1日192件処理可）
+      const result = await runCronBatch(db, plugins, now, { maxWorks: 2 });
       return { ok: true, mode: 'batch', ...result };
     },
   };

@@ -153,6 +153,52 @@ test('recordEpisodes accumulates backlog by date without duplicates', async () =
   assert.equal(unread[1].thumbnail_url, 'https://cdn.example.com/22.jpg');
 });
 
+test('checkWork records only episodes newer than the last observed episode', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, { state: 'scheduled', last_episode_date: '2026-12-15', next_update_date: '2026-12-29' });
+  const plugins = pluginMap({
+    latestEpisode: '第3話',
+    latestEpisodeDate: '2026-12-22',
+    episodes: [
+      { episodeDate: '2026-12-08', episodeLabel: '第1話' },
+      { episodeDate: '2026-12-15', episodeLabel: '第2話' },
+      { episodeDate: '2026-12-22', episodeLabel: '第3話' },
+    ],
+  });
+  await checkWork(db, plugins, orig.id, NOW);
+  const unread = await db.listUnreadEvents();
+  assert.equal(unread.length, 1);
+  assert.equal(unread[0].episode_date, '2026-12-22');
+});
+
+test('first observation records only recent episodes, not full history', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db);
+  const plugins = pluginMap({
+    latestEpisode: '第3話',
+    latestEpisodeDate: '2026-12-22',
+    episodes: [
+      { episodeDate: '2025-01-07', episodeLabel: '第1話' },
+      { episodeDate: '2026-12-22', episodeLabel: '第3話' },
+    ],
+  });
+  await checkWork(db, plugins, orig.id, NOW);
+  const unread = await db.listUnreadEvents();
+  assert.equal(unread.length, 1);
+  assert.equal(unread[0].episode_date, '2026-12-22');
+});
+
+test('manual plugin check is a no-op without recording an error', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, { plugin_id: 'manual', external_id: 'https://example.com/x', state: 'undecided' });
+  const plugins = new Map([['manual', manual]]);
+  const { work, result, error, skipped } = await checkWork(db, plugins, orig.id, NOW);
+  assert.equal(error, null);
+  assert.equal(result, null);
+  assert.equal(skipped, true);
+  assert.equal(work.last_check_error, null);
+});
+
 test('createWork, updateWork, deleteWork and listWorks wrap DbApi', async () => {
   const db = createDb(createFakeD1());
   const created = await createWork(db, { title: '新規作品', plugin_id: 'manual', external_id: 'https://example.com', url: 'https://example.com', state: 'undecided' });
