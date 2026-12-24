@@ -24,10 +24,12 @@ pnpm build
 pnpm test
 ```
 
-1. D1 データベースを作成し、`wrangler.toml` の `database_id` に出力された ID を設定します。
+1. 設定ファイルの雛形をコピーし、D1 データベースを作成して ID を書き込みます。`wrangler.toml` は `.gitignore` 済みなので、実IDがリポジトリに入ることはありません。
 
 ```bash
+cp wrangler.example.toml wrangler.toml
 pnpm exec wrangler d1 create comic-checker
+# 出力された database_id を wrangler.toml の REPLACE_WITH_D1_DATABASE_ID と差し替える
 ```
 
 2. スキーマを適用します。
@@ -56,6 +58,15 @@ pnpm deploy
 ```
 
 > **ローカル開発について**: `wrangler dev`（workerd）は macOS 13.5+ が必要です。macOS 12 ではローカル起動できないため、`pnpm test`（D1 互換フェイク）と `pnpm build` で検証し、デプロイ先で動作確認します。
+
+> **GitHub連携（自動デプロイ）について**: CloudflareのWorkers Buildsを使う場合は、ビルド変数に `D1_DATABASE_ID` を登録し、ビルドコマンドでテンプレートから設定を生成します。
+>
+> ```bash
+> sed "s/REPLACE_WITH_D1_DATABASE_ID/$D1_DATABASE_ID/" wrangler.example.toml > wrangler.toml
+> pnpm install --frozen-lockfile && pnpm build
+> ```
+>
+> デプロイコマンドは `pnpm exec wrangler deploy` です。D1の作成・スキーマ適用・`PASSCODE`登録・初回インポートは、自動デプロイでも初回だけ手動で行います。
 
 ## 見た目の調整
 

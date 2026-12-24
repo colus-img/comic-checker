@@ -1,3 +1,6 @@
+# wrangler.toml のサンプル設定です。
+# 実環境ではこのファイルを wrangler.toml にコピーし、database_id を書き換えて使います。
+# wrangler.toml 自体は .gitignore 済みのため、リポジトリには含まれません。
 name = "comic-checker"
 main = "src/worker.mjs"
 compatibility_date = "2026-12-23"
@@ -5,7 +8,7 @@ compatibility_date = "2026-12-23"
 [[d1_databases]]
 binding = "DB"
 database_name = "comic-checker"
-# 実デプロイ前に `pnpm exec wrangler d1 create comic-checker` の出力 ID へ差し替える
+# `pnpm exec wrangler d1 create comic-checker` の出力 ID へ差し替える
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [assets]
