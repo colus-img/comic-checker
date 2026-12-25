@@ -1,3 +1,8 @@
+# pnpm 9 以降が workspace ルートとして解釈できるようにする（単一パッケージ）
+packages:
+  - '.'
+
+# pnpm 12 のビルドスクリプト許可設定
 allowBuilds:
   esbuild: true
   workerd: true
