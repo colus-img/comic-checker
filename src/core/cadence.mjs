@@ -85,11 +85,18 @@ export function nextEstimatedDate(work, now = new Date()) {
   }
 
   if (cadence.type === 'nth_weekday') {
+    const nths = Array.isArray(cadence.nths)
+      ? cadence.nths
+      : [cadence.nth ?? 2];
+    if (typeof cadence.weekday !== 'number') return null;
+    const candidates = [];
     for (let i = 0; i < 3; i++) {
-      const date = nthWeekdayInMonth(today.getFullYear(), today.getMonth() + i, cadence.nth, cadence.weekday);
-      if (date > today) return formatIso(date);
+      for (const nth of nths) {
+        candidates.push(nthWeekdayInMonth(today.getFullYear(), today.getMonth() + i, nth, cadence.weekday));
+      }
     }
-    return null;
+    const next = candidates.filter((d) => d > today).sort((a, b) => a - b)[0];
+    return next ? formatIso(next) : null;
   }
 
   if (cadence.type === 'monthly_day') {

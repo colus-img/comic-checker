@@ -43,6 +43,7 @@ export async function build() {
   });
   await fs.writeFile(path.join(distDir, 'style.css'), css, 'utf8');
   await fs.copyFile(path.join(srcDir, 'app.js'), path.join(distDir, 'app.js'));
+  await fs.copyFile(path.join(srcDir, 'cadence-form.js'), path.join(distDir, 'cadence-form.js'));
 
   return { pages: files.length, out: distDir };
 }

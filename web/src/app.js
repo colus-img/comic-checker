@@ -1,4 +1,6 @@
 // API 駆動のフロントエンド（素の ESM／ビルド不要）
+import { serializeCadence, deserializeCadence, cadenceSummary } from './cadence-form.js';
+
 const $ = (id) => document.getElementById(id);
 const page = document.body.dataset.page;
 
@@ -258,7 +260,58 @@ function openModal(work = null) {
   $('f-cadence').value = work?.cadence_json || '';
   $('f-memo').value = work?.memo || '';
   $('f-starred').checked = Boolean(work?.starred);
+  applyCadenceForm(work?.cadence_json, work?.last_episode_date || '');
   modal.hidden = false;
+}
+
+function readCadenceForm() {
+  const type = $('f-cadence-type').value;
+  const weekdays = [...document.querySelectorAll('#cadence-editor input[name="wd"]:checked')]
+    .map((el) => Number(el.value));
+  const nths = [...document.querySelectorAll('#cadence-editor input[name="nth"]:checked')]
+    .map((el) => (el.value === 'last' ? 'last' : Number(el.value)));
+  return {
+    type,
+    weekdays,
+    weekday: Number($('f-cadence-weekday').value),
+    nths,
+    day: $('f-cadence-last-day').checked ? 'last' : Number($('f-cadence-day').value || 25),
+    days: Number($('f-cadence-days').value || 14),
+    anchor: $('f-cadence-anchor').value,
+  };
+}
+
+function updateCadence() {
+  const state = readCadenceForm();
+  const json = serializeCadence(state);
+  $('f-cadence').value = json || '';
+  $('cadence-summary').textContent = json ? cadenceSummary(json) : cadenceSummary(null);
+  const show = (selector, visible) => {
+    document.querySelectorAll(`#cadence-editor ${selector}`)
+      .forEach((el) => { el.hidden = !visible; });
+  };
+  show('.cadence-weekdays', state.type === 'weekly');
+  show('.cadence-single-weekday', ['biweekly', 'nth_weekday'].includes(state.type));
+  show('.cadence-nths', state.type === 'nth_weekday');
+  show('.cadence-monthly', state.type === 'monthly_day');
+  show('.cadence-interval', state.type === 'interval');
+  show('.cadence-anchor', ['biweekly', 'interval'].includes(state.type));
+  $('cadence-editor').hidden = $('f-mode').value !== 'cadence' && !json;
+}
+
+function applyCadenceForm(json, fallbackAnchor = '') {
+  const state = deserializeCadence(json);
+  $('f-cadence-type').value = state.type;
+  document.querySelectorAll('#cadence-editor input[name="wd"]')
+    .forEach((el) => { el.checked = state.weekdays.includes(Number(el.value)); });
+  $('f-cadence-weekday').value = String(state.weekday);
+  document.querySelectorAll('#cadence-editor input[name="nth"]')
+    .forEach((el) => { el.checked = state.nths.map(String).includes(el.value); });
+  $('f-cadence-last-day').checked = state.day === 'last';
+  $('f-cadence-day').value = state.day === 'last' ? 25 : String(state.day);
+  $('f-cadence-days').value = String(state.days);
+  $('f-cadence-anchor').value = state.anchor || fallbackAnchor;
+  updateCadence();
 }
 
 async function saveWorkForm(event) {
@@ -421,6 +474,8 @@ document.addEventListener('submit', (event) => {
 document.addEventListener('change', (event) => {
   if (event.target.matches('#site-filter, #star-filter')) {
     renderWorks();
+  } else if (event.target.matches('#f-mode, #f-cadence-type, #cadence-editor input, #cadence-editor select')) {
+    updateCadence();
   }
 });
 document.addEventListener('input', (event) => {

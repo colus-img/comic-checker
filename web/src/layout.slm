@@ -23,4 +23,4 @@ html lang="ja"
 		main.container
 			== content()
 		#toast.toast hidden=true
-		script src="/app.js"
+		script type="module" src="/app.js"

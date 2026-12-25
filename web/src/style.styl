@@ -24,6 +24,9 @@ $font = -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-se
 *
 	box-sizing border-box
 
+[hidden]
+	display none !important
+
 body
 	margin 0
 	background $bg
@@ -459,6 +462,34 @@ label.checkbox, label.radio
 		&:hover
 			color #fff
 			background darken($accent, 8%)
+
+.cadence-editor
+	border 1px solid $border
+	border-radius 6px
+	padding 10px 12px
+	background $surface-soft
+	.cadence-row
+		display flex
+		align-items center
+		gap 12px
+		margin-bottom 8px
+		flex-wrap wrap
+	.cadence-label
+		font-size 12px
+		color $muted
+		min-width 90px
+	.cadence-checks
+		display flex
+		align-items center
+		gap 10px
+		flex-wrap wrap
+		label.checkbox
+			font-size 12px
+			gap 3px
+	.cadence-summary
+		margin 4px 0 0
+		font-size 12px
+		color $accent
 
 .capture-actions
 	display flex

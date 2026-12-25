@@ -29,6 +29,13 @@ test('nth_weekday, monthly_day and interval cadences are computed', () => {
   assert.equal(nextEstimatedDate(work({ type: 'interval', days: 14, anchor: '2026-12-22' }), now), '2027-01-05');
 });
 
+test('nth_weekday supports multiple nths such as 2nd and 4th Friday', () => {
+  const now = new Date(2026, 11, 23); // 2026-12-23 (水)
+  assert.equal(nextEstimatedDate(work({ type: 'nth_weekday', nths: [2, 4], weekday: 5 }), now), '2026-12-25');
+  assert.equal(nextEstimatedDate(work({ type: 'nth_weekday', nths: [2, 4], weekday: 5 }), new Date(2026, 11, 26)), '2027-01-08');
+  assert.equal(nextEstimatedDate(work({ type: 'nth_weekday', nths: [1, 'last'], weekday: 1 }), now), '2026-12-28');
+});
+
 test('variable and missing cadences return null', () => {
   assert.equal(nextEstimatedDate(work({ type: 'variable' }), now), null);
   assert.equal(nextEstimatedDate(work(null), now), null);

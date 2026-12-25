@@ -62,9 +62,87 @@ section.backlog-intro#backlog-intro hidden=true
 					option value="inherit" 全体設定に従う
 					option value="date" date（サイトの日付を優先）
 					option value="cadence" cadence（周期から ? 付きで計算）
-			.field
-				label for="f-cadence" 更新周期（cadence モード用・JSON）
-				input#f-cadence type="text" name="cadence_json" placeholder='{"type":"weekly","weekdays":[3]}'
+			.cadence-editor#cadence-editor
+				.field
+					label for="f-cadence-type" 更新周期（cadence モード用）
+					select#f-cadence-type
+						option value="none" 設定しない
+						option value="weekly" 毎週
+						option value="biweekly" 隔週
+						option value="nth_weekday" 第N曜日（例：第2・第4金）
+						option value="monthly_day" 毎月N日
+						option value="interval" N日周期
+						option value="variable" 変動・不定期（手で選ぶ）
+				.field.cadence-row.cadence-weekdays
+					span.cadence-label 曜日
+					.cadence-checks
+						label.checkbox
+							input type="checkbox" name="wd" value="0"
+							span | 日
+						label.checkbox
+							input type="checkbox" name="wd" value="1"
+							span | 月
+						label.checkbox
+							input type="checkbox" name="wd" value="2"
+							span | 火
+						label.checkbox
+							input type="checkbox" name="wd" value="3"
+							span | 水
+						label.checkbox
+							input type="checkbox" name="wd" value="4"
+							span | 木
+						label.checkbox
+							input type="checkbox" name="wd" value="5"
+							span | 金
+						label.checkbox
+							input type="checkbox" name="wd" value="6"
+							span | 土
+				.field.cadence-row.cadence-single-weekday
+					label.cadence-label for="f-cadence-weekday" 曜日
+					select#f-cadence-weekday
+						option value="0" 日曜
+						option value="1" 月曜
+						option value="2" 火曜
+						option value="3" 水曜
+						option value="4" 木曜
+						option value="5" 金曜
+						option value="6" 土曜
+				.field.cadence-row.cadence-nths
+					span.cadence-label 第何週
+					.cadence-checks
+						label.checkbox
+							input type="checkbox" name="nth" value="1"
+							span | 第1
+						label.checkbox
+							input type="checkbox" name="nth" value="2"
+							span | 第2
+						label.checkbox
+							input type="checkbox" name="nth" value="3"
+							span | 第3
+						label.checkbox
+							input type="checkbox" name="nth" value="4"
+							span | 第4
+						label.checkbox
+							input type="checkbox" name="nth" value="5"
+							span | 第5
+						label.checkbox
+							input type="checkbox" name="nth" value="last"
+							span | 最終
+				.field.cadence-row.cadence-monthly
+					label.cadence-label for="f-cadence-day" 日付
+					.cadence-checks
+						input#f-cadence-day.input-short type="number" min="1" max="31" value="25"
+						label.checkbox
+							input#f-cadence-last-day type="checkbox"
+							span | 月末
+				.field.cadence-row.cadence-interval
+					label.cadence-label for="f-cadence-days" 間隔（日）
+					input#f-cadence-days.input-short type="number" min="1" max="180" value="14"
+				.field.cadence-row.cadence-anchor
+					label.cadence-label for="f-cadence-anchor" 基準日（直近の更新日）
+					input#f-cadence-anchor type="date"
+				p.cadence-summary#cadence-summary
+				input#f-cadence type="hidden" name="cadence_json"
 			.field
 				label for="f-memo" メモ（曜日メモ・履歴など）
 				textarea#f-memo name="memo" rows="3"
