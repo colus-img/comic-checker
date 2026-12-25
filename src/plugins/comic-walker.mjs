@@ -56,7 +56,9 @@ export default {
       .map((e) => ({
         episodeDate: toJstDate(e.updateDate),
         episodeLabel: e.title || '',
-        episodeUrl: e.code ? `https://${HOST}/detail/${code}/episodes/${e.code}` : '',
+        episodeUrl: e.code
+          ? `https://${HOST}/detail/${code}/episodes/${e.code}?episodeType=latest`
+          : '',
         thumbnailUrl: e.thumbnail || '',
         isActive: Boolean(e.isActive),
       }))
@@ -84,7 +86,7 @@ export default {
         title: item.title,
         episodeLabel: item.episode?.title || '',
         episodeUrl: item.episode?.code
-          ? `https://${HOST}/detail/${item.code}/episodes/${item.episode.code}`
+          ? `https://${HOST}/detail/${item.code}/episodes/${item.episode.code}?episodeType=latest`
           : `https://${HOST}/detail/${item.code}?episodeType=latest`,
         thumbnailUrl: item.thumbnail || '',
         episodeDate: toJstDate(item.latestUpdateDate),

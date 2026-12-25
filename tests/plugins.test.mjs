@@ -40,7 +40,7 @@ test('Comic Walker fetchWork parses __NEXT_DATA__ for schedule, thumbnail and ep
   assert.deepEqual(result.episodes[0], {
     episodeDate: '2026-12-22',
     episodeLabel: '第35話③',
-    episodeUrl: 'https://comic-walker.com/detail/KC_000264_S/episodes/KC_0002640003600031_E',
+    episodeUrl: 'https://comic-walker.com/detail/KC_000264_S/episodes/KC_0002640003600031_E?episodeType=latest',
     thumbnailUrl: result.episodes[0].thumbnailUrl,
     isActive: true,
   });
@@ -69,6 +69,7 @@ test('Comic Walker fetchNewUpdates returns only today items', async () => {
   for (const item of items) assert.equal(item.episodeDate, '2026-12-23');
   assert.equal(items[0].code, 'KC_021603_S');
   assert.ok(items[0].episodeLabel);
+  for (const item of items) assert.ok(item.episodeUrl.endsWith('?episodeType=latest'));
 });
 
 test('fetchWork captures errors without throwing', async () => {
