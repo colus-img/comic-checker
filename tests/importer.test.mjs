@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseAnimeMd, importWorks } from '../src/core/importer.mjs';
+import { parseAnimeMd, importWorks, urlKey } from '../src/core/importer.mjs';
 import { createDb } from '../src/db/d1.mjs';
 import { createFakeD1 } from './helpers/fake-d1.mjs';
 
@@ -28,6 +28,17 @@ test('parseAnimeMd resolves dates across the year divider and maps sections to s
   assert.equal(byTitle(works, 'モテキ').state, 'completed');
   assert.equal(byTitle(works, 'バカに告白').state, 'completed');
   assert.equal(byTitle(works, '無視されるアニメ'), undefined);
+});
+
+test('urlKey maps Comic Walker detail URLs to the comic-walker plugin and stable code', () => {
+  const emperor = byTitle(parseAnimeMd(fixture).works, '皇帝の薬膳妃');
+  assert.equal(emperor.pluginId, 'comic-walker');
+  assert.equal(emperor.externalId, 'KC_000264_S');
+  assert.equal(emperor.checkUrl, 'https://comic-walker.com/detail/KC_000264_S?episodeType=latest');
+  assert.deepEqual(
+    urlKey('https://comic-walker.com/detail/KC_000696_S?episodeType=latest'),
+    { pluginId: 'comic-walker', externalId: 'KC_000696_S', checkUrl: 'https://comic-walker.com/detail/KC_000696_S?episodeType=latest' },
+  );
 });
 
 test('parseAnimeMd keeps memo, star, unread notes and extra URLs as plain text', () => {

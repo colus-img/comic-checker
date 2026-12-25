@@ -10,9 +10,13 @@ export function urlKey(url) {
   } catch {
     return { pluginId: 'manual', externalId: url, checkUrl: url };
   }
-  const cwMatch = parsed.pathname.match(/comic-walker\.com\/.*?\/(KC_[A-Za-z0-9_]+)/);
+  const cwMatch = parsed.pathname.match(/\/(?:detail|contents\/detail)\/((?:KC_|KDCW_)[A-Za-z0-9_]+)/);
   if (parsed.hostname === 'comic-walker.com' && cwMatch) {
-    return { pluginId: 'comic-walker', externalId: cwMatch[1], checkUrl: `https://comic-walker.com/detail/${cwMatch[1]}?episodeType=latest` };
+    const code = cwMatch[1];
+    const checkUrl = code.startsWith('KC_')
+      ? `https://comic-walker.com/detail/${code}?episodeType=latest`
+      : url;
+    return { pluginId: 'comic-walker', externalId: code, checkUrl };
   }
   return { pluginId: parsed.hostname, externalId: url, checkUrl: url };
 }

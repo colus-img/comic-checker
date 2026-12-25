@@ -199,6 +199,24 @@ test('manual plugin check is a no-op without recording an error', async () => {
   assert.equal(work.last_check_error, null);
 });
 
+test('checkWork normalizes external_id from URL when plugins resolve it', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, {
+    plugin_id: 'comic-walker.com',
+    url: 'https://comic-walker.com/detail/KC_000264_S?episodeType=latest',
+    external_id: 'https://comic-walker.com/detail/KC_000264_S?episodeType=latest',
+  });
+  let seen = null;
+  const plugins = new Map([['comic-walker', {
+    id: 'comic-walker', name: 'CW',
+    match: (url) => url.hostname === 'comic-walker.com',
+    extractWorkId: (url) => url.pathname.match(/(KC_[A-Za-z0-9_]+)/)?.[1] || null,
+    async fetchWork(work) { seen = work.external_id; return { episodes: [] }; },
+  }]]);
+  await checkWork(db, plugins, orig.id, NOW);
+  assert.equal(seen, 'KC_000264_S');
+});
+
 test('createWork, updateWork, deleteWork and listWorks wrap DbApi', async () => {
   const db = createDb(createFakeD1());
   const created = await createWork(db, { title: '新規作品', plugin_id: 'manual', external_id: 'https://example.com', url: 'https://example.com', state: 'undecided' });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runImport } from '../scripts/import.mjs';
+import { buildMigrationSql } from '../scripts/migrate-cw-plugin-id.mjs';
 import { createFakeD1 } from './helpers/fake-d1.mjs';
 import { createDb } from '../src/db/d1.mjs';
 
@@ -25,4 +26,11 @@ test('preview reports counts without writing, commit inserts real Anime.md once'
   const again = await runImport({ d1, commit: true, log });
   assert.equal(again.inserted, 0);
   assert.equal(again.duplicates, 247);
+});
+
+test('migration SQL fixes Comic Walker rows only and uses stable KC_ codes', () => {
+  const sql = buildMigrationSql();
+  assert.match(sql, /plugin_id = 'comic-walker', external_id = 'KC_000264_S'/);
+  assert.ok(sql.split('\n').filter((l) => l.startsWith('UPDATE')).length >= 150);
+  assert.doesNotMatch(sql, /external_id = 'https:\/\/comic-walker\.com/);
 });

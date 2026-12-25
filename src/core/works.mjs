@@ -72,9 +72,11 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
 export async function checkWork(db, plugins, workId, now = new Date(), { allowOverride = false } = {}) {
   const work = await db.getWork(workId);
   if (!work) return { work: null, result: null, error: 'work not found' };
-  const plugin = plugins.get(work.plugin_id) || resolveByUrl(plugins, work.url).plugin;
+  const direct = plugins.get(work.plugin_id);
+  const plugin = direct || resolveByUrl(plugins, work.url).plugin;
   if (plugin.id === 'manual') return { work, result: null, error: null, skipped: true };
-  const { result, error } = await runFetchWork(plugin, work, { now });
+  const externalId = direct ? work.external_id : (resolveByUrl(plugins, work.url).externalId || work.external_id);
+  const { result, error } = await runFetchWork(plugin, { ...work, external_id: externalId }, { now });
 
   if (error || !result) {
     const message = error || 'plugin returned no result';
