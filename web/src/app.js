@@ -130,6 +130,7 @@ function makeWorkRow(work) {
     delayed.remove();
   }
   if (work.state === 'completed') row.querySelector('[data-action="read"]')?.remove();
+  if (work.date_source !== 'manual') row.querySelector('[data-action="release-manual"]')?.remove();
   return row;
 }
 
@@ -391,6 +392,12 @@ document.addEventListener('click', async (event) => {
     if (action === 'check' && id) {
       await api(`/api/works/${id}/check`, { method: 'POST' });
       toast('更新をチェックしました');
+      await refresh();
+      return;
+    }
+    if (action === 'release-manual' && id) {
+      await api(`/api/works/${id}/release-manual`, { method: 'POST' });
+      toast('手動日付を解除しました');
       await refresh();
       return;
     }

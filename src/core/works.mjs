@@ -69,12 +69,31 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
   return updated;
 }
 
+async function applyCadenceForManualPlugin(db, work, now) {
+  const defaultMode = await db.getSetting('date_mode_default', 'date');
+  const mode = work.date_mode === 'inherit' ? defaultMode : work.date_mode;
+  if (mode !== 'cadence' || work.date_source === 'manual') return work;
+  const next = computeNextDate(work, now, defaultMode);
+  if (!next.date) return work;
+  return db.updateWork(work.id, {
+    last_checked_at: todayIso(now),
+    last_check_error: null,
+    next_update_date: next.date,
+    date_confidence: next.confidence,
+    date_source: next.source,
+    state: 'scheduled',
+  });
+}
+
 export async function checkWork(db, plugins, workId, now = new Date(), { allowOverride = false } = {}) {
   const work = await db.getWork(workId);
   if (!work) return { work: null, result: null, error: 'work not found' };
   const direct = plugins.get(work.plugin_id);
   const plugin = direct || resolveByUrl(plugins, work.url).plugin;
-  if (plugin.id === 'manual') return { work, result: null, error: null, skipped: true };
+  if (plugin.id === 'manual') {
+    const updated = await applyCadenceForManualPlugin(db, work, now);
+    return { work: updated, result: null, error: null, skipped: true };
+  }
   const externalId = direct ? work.external_id : (resolveByUrl(plugins, work.url).externalId || work.external_id);
   const { result, error } = await runFetchWork(plugin, { ...work, external_id: externalId }, { now });
 
@@ -114,6 +133,20 @@ export async function setNextDate(db, workId, date, { source = 'manual' } = {}) 
     date_confidence: date ? 'confirmed' : null,
     date_source: date ? source : null,
     state: date ? 'scheduled' : 'undecided',
+  });
+}
+
+// 「手動解除」: 手動日付の固定を外し、cadence が有効なら周期から次回日を再計算する
+export async function clearManualDate(db, workId, now = new Date()) {
+  const work = await db.getWork(workId);
+  if (!work) return null;
+  const defaultMode = await db.getSetting('date_mode_default', 'date');
+  const next = computeNextDate(work, now, defaultMode);
+  return db.updateWork(workId, {
+    next_update_date: next.date || null,
+    date_confidence: next.date ? next.confidence : null,
+    date_source: next.date ? next.source : null,
+    state: next.date ? 'scheduled' : 'undecided',
   });
 }
 

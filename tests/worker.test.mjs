@@ -123,6 +123,33 @@ test('POST /api/capture can fetch observed info for the capture screen', async (
   assert.equal(body.info.latestEpisode, '第2話');
 });
 
+test('POST /api/works/:id/release-manual clears manual date and applies cadence', async () => {
+  const { worker, db } = setup();
+  const cookie = await login(worker);
+  const headers = { cookie, 'content-type': 'application/json' };
+  const created = await (await worker.fetch(new Request('https://example.com/api/works', {
+    method: 'POST', headers,
+    body: JSON.stringify({
+      title: 'サンデーうぇぶり作品',
+      url: 'https://www.sunday-webry.com/episode/1',
+      date_mode: 'cadence',
+      cadence_json: JSON.stringify({ type: 'weekly', weekdays: [2] }),
+      next_update_date: '2027-01-26',
+    }),
+  }), ENV, {})).json();
+  assert.equal(created.work.date_source, 'manual');
+
+  const res = await worker.fetch(new Request(`https://example.com/api/works/${created.work.id}/release-manual`, {
+    method: 'POST', headers: { cookie },
+  }), ENV, {});
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.work.date_source, 'estimated');
+  assert.equal(body.work.date_confidence, 'estimated');
+  assert.ok(body.work.next_update_date);
+  assert.equal(typeof body.work.id, 'number');
+});
+
 test('scheduled cron processes at most two works per invocation', async () => {
   const { worker, db } = setup();
   await db.setSetting('last_daily_new', todayIso(new Date()));
