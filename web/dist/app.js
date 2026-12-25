@@ -260,6 +260,11 @@ function openModal(work = null) {
   $('f-cadence').value = work?.cadence_json || '';
   $('f-memo').value = work?.memo || '';
   $('f-starred').checked = Boolean(work?.starred);
+  $('edit-source').textContent = sourceLabel[work?.date_source] || '—';
+  $('edit-confidence').textContent = work?.date_confidence === 'estimated'
+    ? '推定（?）'
+    : work?.date_confidence === 'confirmed' ? '確定' : '—';
+  $('edit-release-manual').hidden = work?.date_source !== 'manual';
   applyCadenceForm(work?.cadence_json, work?.last_episode_date || '');
   modal.hidden = false;
 }
@@ -448,8 +453,10 @@ document.addEventListener('click', async (event) => {
       await refresh();
       return;
     }
-    if (action === 'release-manual' && id) {
-      await api(`/api/works/${id}/release-manual`, { method: 'POST' });
+    if (action === 'release-manual' && (id || $('edit-id')?.value)) {
+      const targetId = id || $('edit-id').value;
+      await api(`/api/works/${targetId}/release-manual`, { method: 'POST' });
+      if ($('edit-modal')) $('edit-modal').hidden = true;
       toast('手動日付を解除しました');
       await refresh();
       return;

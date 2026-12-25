@@ -489,6 +489,24 @@ label.radio {
   color: #fff;
   background: #1556e5;
 }
+.edit-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fafbfc;
+  border: 1px solid #e2e5ea;
+}
+.edit-status .edit-status-label {
+  font-size: 12px;
+  color: #6b7280;
+}
+.edit-status button {
+  margin-left: auto;
+}
 .cadence-editor {
   border: 1px solid #e2e5ea;
   border-radius: 6px;
