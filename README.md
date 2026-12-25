@@ -41,7 +41,7 @@ pnpm exec wrangler d1 execute comic-checker --remote --file src/db/schema.sql
 3. アクセス用のパスコードを設定します（公開 URL のため必須）。
 
 ```bash
-pnpm exec wrangler secret put PASSCODE
+pnpm exec wrangler secret put CC_PASSCODE
 ```
 
 4. `docs/Anime.md` を取り込みます（読み取り専用・1回のみ）。
@@ -66,7 +66,7 @@ pnpm deploy
 > pnpm install --frozen-lockfile && pnpm build
 > ```
 >
-> デプロイコマンドは `pnpm exec wrangler deploy` です。D1の作成・スキーマ適用・`PASSCODE`登録・初回インポートは、自動デプロイでも初回だけ手動で行います。
+> デプロイコマンドは `pnpm exec wrangler deploy` です。D1の作成・スキーマ適用・`CC_PASSCODE`登録・初回インポートは、自動デプロイでも初回だけ手動で行います。
 
 ## 見た目の調整
 

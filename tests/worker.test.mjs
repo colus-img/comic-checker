@@ -6,7 +6,7 @@ import { createDb } from '../src/db/d1.mjs';
 import { createFakeD1 } from './helpers/fake-d1.mjs';
 import { todayIso } from '../src/core/helpers.mjs';
 
-const ENV = { PASSCODE: 'test-pass', ASSETS: { fetch: async () => new Response('static', { status: 200 }) } };
+const ENV = { CC_PASSCODE: 'test-pass', ASSETS: { fetch: async () => new Response('static', { status: 200 }) } };
 
 function setup() {
   const db = createDb(createFakeD1());
@@ -78,9 +78,9 @@ test('work CRUD, manual date and read flow preserve the manual next date', async
   assert.equal(read.work.unread_note, '2-20話未読');
 });
 
-test('missing PASSCODE fails closed instead of exposing the API', async () => {
+test('missing CC_PASSCODE fails closed instead of exposing the API', async () => {
   const { worker } = setup();
-  const env = { ...ENV, PASSCODE: '' };
+  const env = { ...ENV, CC_PASSCODE: '' };
   const res = await worker.fetch(new Request('https://example.com/api/works'), env, {});
   assert.equal(res.status, 401);
   const login = await worker.fetch(new Request('https://example.com/api/login', {

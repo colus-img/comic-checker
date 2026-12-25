@@ -27,12 +27,12 @@ function safeEqual(a, b) {
 }
 
 async function isAuthorized(request, env) {
-  // PASSCODE 未設定のまま公開しない（fail-closed）
-  if (!env.PASSCODE) return false;
+  // CC_PASSCODE 未設定のまま公開しない（fail-closed）
+  if (!env.CC_PASSCODE) return false;
   const cookie = request.headers.get('cookie') || '';
   const entry = cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${COOKIE_NAME}=`));
   if (!entry) return false;
-  return safeEqual(entry.slice(COOKIE_NAME.length + 1), await sessionToken(env.PASSCODE));
+  return safeEqual(entry.slice(COOKIE_NAME.length + 1), await sessionToken(env.CC_PASSCODE));
 }
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
@@ -62,12 +62,12 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     const method = request.method;
 
     if (path === '/api/login' && method === 'POST') {
-      if (!env.PASSCODE) return json({ error: 'passcode not configured' }, 401);
+      if (!env.CC_PASSCODE) return json({ error: 'passcode not configured' }, 401);
       const body = await request.json().catch(() => ({}));
-      if (!safeEqual(String(body.passcode || ''), String(env.PASSCODE || ''))) {
+      if (!safeEqual(String(body.passcode || ''), String(env.CC_PASSCODE || ''))) {
         return json({ error: 'invalid passcode' }, 401);
       }
-      const token = await sessionToken(env.PASSCODE);
+      const token = await sessionToken(env.CC_PASSCODE);
       return json({ ok: true }, 200, {
         'set-cookie': `${COOKIE_NAME}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000`,
       });

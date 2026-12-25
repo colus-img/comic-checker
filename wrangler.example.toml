@@ -19,4 +19,4 @@ binding = "ASSETS"
 crons = ["*/15 * * * *"]
 
 # アクセス用パスコードは secret として設定する:
-#   pnpm exec wrangler secret put PASSCODE
+#   pnpm exec wrangler secret put CC_PASSCODE
