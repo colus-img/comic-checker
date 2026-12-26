@@ -30,13 +30,14 @@ CREATE TABLE IF NOT EXISTS works (
 CREATE TABLE IF NOT EXISTS update_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  episode_id TEXT NOT NULL DEFAULT '',
   episode_date TEXT NOT NULL,
   episode_label TEXT NOT NULL DEFAULT '',
   episode_url TEXT NOT NULL DEFAULT '',
   thumbnail_url TEXT NOT NULL DEFAULT '',
   observed_at TEXT NOT NULL DEFAULT (datetime('now')),
   read_at TEXT,
-  UNIQUE(work_id, episode_date, episode_label)
+  UNIQUE(work_id, episode_id)
 );
 
 CREATE TABLE IF NOT EXISTS check_log (

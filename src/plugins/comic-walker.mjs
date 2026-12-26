@@ -54,6 +54,7 @@ export default {
     const episodes = (data.latestEpisodes?.result || [])
       .filter((e) => e.updateDate && !e.updateDate.startsWith('9999'))
       .map((e) => ({
+        episodeId: e.code || null,
         episodeDate: toJstDate(e.updateDate),
         episodeLabel: e.title || '',
         episodeUrl: e.code
@@ -83,6 +84,7 @@ export default {
     return items
       .map((item) => ({
         code: item.code,
+        episodeId: item.episode?.code || null,
         title: item.title,
         episodeLabel: item.episode?.title || '',
         episodeUrl: item.episode?.code

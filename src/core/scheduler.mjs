@@ -1,6 +1,6 @@
 import { fetchNewUpdates, resolveByUrl } from './plugins.mjs';
 import { checkWork, listWorks } from './works.mjs';
-import { todayIso, addDaysIso } from './helpers.mjs';
+import { todayIso, addDaysIso, deriveEpisodeId } from './helpers.mjs';
 
 async function seedQueue(db, today) {
   await db.raw.prepare(
@@ -70,11 +70,12 @@ export async function runDailyNew(db, plugins, now = new Date(), items = null) {
     if (!work) continue;
     await db.recordUpdateEvent({
       work_id: work.id,
+      episode_id: deriveEpisodeId(item),
       episode_date: item.episodeDate,
       episode_label: item.episodeLabel || '',
       episode_url: item.episodeUrl || '',
       thumbnail_url: item.thumbnailUrl || '',
-    });
+    }, { updateExisting: false });
   }
   // 取得に失敗した日は「完了」扱いにせず、次回Cronで再試行させる
   if (errors.length === 0) await db.setSetting('last_daily_new', today);

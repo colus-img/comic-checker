@@ -50,8 +50,8 @@ test('update_events record, list unread and mark read', async () => {
     title: 'テスト作品', plugin_id: 'manual', external_id: 'https://example.com',
     url: 'https://example.com', state: 'scheduled',
   });
-  await db.recordUpdateEvent({ work_id: work.id, episode_date: '2026-12-15', episode_label: '第35話②' });
-  await db.recordUpdateEvent({ work_id: work.id, episode_date: '2026-12-22', episode_label: '第35話③' });
+  await db.recordUpdateEvent({ work_id: work.id, episode_id: 'E2', episode_date: '2026-12-15', episode_label: '第35話②' });
+  await db.recordUpdateEvent({ work_id: work.id, episode_id: 'E3', episode_date: '2026-12-22', episode_label: '第35話③' });
   assert.equal((await db.listUnreadEvents()).length, 2);
   await db.markEventsRead(work.id, '2026-12-22');
   assert.equal((await db.listUnreadEvents()).length, 0);

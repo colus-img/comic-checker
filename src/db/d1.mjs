@@ -7,7 +7,7 @@ const WORK_COLUMNS = [
 ];
 
 const EVENT_COLUMNS = [
-  'work_id', 'episode_date', 'episode_label', 'episode_url', 'thumbnail_url',
+  'work_id', 'episode_id', 'episode_date', 'episode_label', 'episode_url', 'thumbnail_url',
 ];
 
 const pick = (obj, columns) => {
@@ -88,11 +88,17 @@ export function createDb(d1) {
         workId, dueAt,
       );
     },
-    async recordUpdateEvent(event) {
+    async recordUpdateEvent(event, { updateExisting = true } = {}) {
       const { keys, values } = pick(event, EVENT_COLUMNS);
+      const conflict = updateExisting
+        ? 'ON CONFLICT(work_id, episode_id) DO UPDATE SET ' +
+          'episode_label = excluded.episode_label, ' +
+          'episode_url = excluded.episode_url, ' +
+          'thumbnail_url = excluded.thumbnail_url'
+        : 'ON CONFLICT(work_id, episode_id) DO NOTHING';
       return first(
-        `INSERT OR IGNORE INTO update_events (${keys.join(', ')}) ` +
-        `VALUES (${keys.map(() => '?').join(', ')}) RETURNING *`,
+        `INSERT INTO update_events (${keys.join(', ')}) ` +
+        `VALUES (${keys.map(() => '?').join(', ')}) ${conflict} RETURNING *`,
         ...values,
       );
     },

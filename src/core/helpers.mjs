@@ -47,6 +47,19 @@ export async function fetchJson(url, options = {}) {
   return JSON.parse(await fetchText(url, options));
 }
 
+// エピソードURLまたは明示IDから、サイトをまたいでも安定な話IDを導出する
+export function deriveEpisodeId({ episodeId, episodeUrl, episodeDate, episodeLabel } = {}) {
+  if (episodeId) return String(episodeId);
+  if (episodeUrl) {
+    const m = String(episodeUrl).match(/\/episodes\/([^/?#]+)/);
+    if (m) return m[1];
+    try {
+      return new URL(episodeUrl).href.split('?')[0].split('#')[0];
+    } catch { /* fall through */ }
+  }
+  return `${episodeDate || ''}:${episodeLabel || ''}`;
+}
+
 export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

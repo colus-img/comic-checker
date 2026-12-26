@@ -1,17 +1,18 @@
 import { fetchWork as runFetchWork, resolveByUrl } from './plugins.mjs';
 import { computeNextDate } from './cadence.mjs';
-import { todayIso } from './helpers.mjs';
+import { todayIso, deriveEpisodeId } from './helpers.mjs';
 
 export async function recordEpisodes(db, workId, episodes = []) {
   for (const ep of episodes) {
     if (!ep?.episodeDate) continue;
     await db.recordUpdateEvent({
       work_id: workId,
+      episode_id: deriveEpisodeId(ep),
       episode_date: ep.episodeDate,
       episode_label: ep.episodeLabel || '',
       episode_url: ep.episodeUrl || '',
       thumbnail_url: ep.thumbnailUrl || '',
-    });
+    }, { updateExisting: true });
   }
 }
 
