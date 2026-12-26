@@ -1,6 +1,6 @@
 import { fetchWork as runFetchWork, resolveByUrl } from './plugins.mjs';
 import { computeNextDate } from './cadence.mjs';
-import { todayIso, addDaysIso } from './helpers.mjs';
+import { todayIso } from './helpers.mjs';
 
 export async function recordEpisodes(db, workId, episodes = []) {
   for (const ep of episodes) {
@@ -24,11 +24,11 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
     patch.last_episode_url = result.latestEpisodeUrl || null;
   }
   // 全話履歴を毎回 INSERT しない: 前回観測より新しい話だけを記録する。
-  // 初回観測時は直近14日分だけを未読スタックに載せる（履歴の遡り防止）。
+  // 観測履歴が無い初回は未読スタックへ一切登録せず、last_episode_date だけを初期化する。
   const cutoff = work.last_episode_date;
-  const recentCutoff = addDaysIso(todayIso(now), -14);
-  const observed = (result.episodes || []).filter((ep) => ep?.episodeDate
-    && (cutoff ? ep.episodeDate > cutoff : ep.episodeDate > recentCutoff));
+  const observed = cutoff
+    ? (result.episodes || []).filter((ep) => ep?.episodeDate && ep.episodeDate > cutoff)
+    : [];
   await recordEpisodes(db, work.id, observed);
 
   const manualOverride = work.date_source === 'manual' && !allowOverride;

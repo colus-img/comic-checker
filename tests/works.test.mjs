@@ -171,7 +171,7 @@ test('checkWork records only episodes newer than the last observed episode', asy
   assert.equal(unread[0].episode_date, '2026-12-22');
 });
 
-test('first observation records only recent episodes, not full history', async () => {
+test('first observation with no cutoff records no backlog and seeds last_episode_date', async () => {
   const db = createDb(createFakeD1());
   const orig = await makeWork(db);
   const plugins = pluginMap({
@@ -179,13 +179,27 @@ test('first observation records only recent episodes, not full history', async (
     latestEpisodeDate: '2026-12-22',
     episodes: [
       { episodeDate: '2025-01-07', episodeLabel: '第1話' },
+      { episodeDate: '2026-12-15', episodeLabel: '第2話' },
       { episodeDate: '2026-12-22', episodeLabel: '第3話' },
     ],
   });
-  await checkWork(db, plugins, orig.id, NOW);
+  const first = await checkWork(db, plugins, orig.id, NOW);
+  assert.equal((await db.listUnreadEvents()).length, 0);
+  assert.equal(first.work.last_episode_date, '2026-12-22');
+
+  // 2回目以降は最後の観測日より新しい話だけが未読になる
+  const plugins2 = pluginMap({
+    latestEpisode: '第4話',
+    latestEpisodeDate: '2026-12-29',
+    episodes: [
+      { episodeDate: '2026-12-22', episodeLabel: '第3話' },
+      { episodeDate: '2026-12-29', episodeLabel: '第4話' },
+    ],
+  });
+  await checkWork(db, plugins2, orig.id, new Date(2026, 11, 29));
   const unread = await db.listUnreadEvents();
   assert.equal(unread.length, 1);
-  assert.equal(unread[0].episode_date, '2026-12-22');
+  assert.equal(unread[0].episode_date, '2026-12-29');
 });
 
 test('manual plugin check is a no-op without recording an error', async () => {
