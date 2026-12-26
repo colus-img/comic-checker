@@ -1,4 +1,4 @@
-import { parseSlashDate } from './helpers.mjs';
+import { parseSlashDate, todayIso } from './helpers.mjs';
 
 const YEAR_BEFORE_DIVIDER = 2026;
 const YEAR_AFTER_DIVIDER = 2027;
@@ -117,7 +117,7 @@ export function parseAnimeMd(text) {
   return { works, skipped };
 }
 
-const toRow = (w) => ({
+const toRow = (w, importDate) => ({
   title: w.title,
   plugin_id: w.pluginId,
   external_id: w.externalId,
@@ -131,14 +131,15 @@ const toRow = (w) => ({
   cadence_json: w.cadenceJson,
   cadence_anchor: w.cadenceAnchor,
   last_episode_label: w.lastEpisodeLabel,
-  last_episode_date: w.lastEpisodeDate,
+  // インポート実行日を初期値にして、初回チェックで過去話を誤って未読化しない
+  last_episode_date: w.lastEpisodeDate || importDate,
   read_up_to: w.readUpTo,
   unread_note: w.unreadNote,
   memo: w.memo,
   starred: w.starred,
 });
 
-export async function importWorks(db, parsed, { commit = false } = {}) {
+export async function importWorks(db, parsed, { commit = false, importDate = todayIso() } = {}) {
   let inserted = 0;
   let duplicates = 0;
   const known = new Set();
@@ -150,7 +151,7 @@ export async function importWorks(db, parsed, { commit = false } = {}) {
     if (existing) { duplicates += 1; continue; }
     known.add(key);
     if (commit) {
-      await db.insertWork(toRow(w));
+      await db.insertWork(toRow(w, importDate));
       inserted += 1;
     }
   }

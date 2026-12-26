@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseAnimeMd, importWorks, urlKey } from '../src/core/importer.mjs';
 import { createDb } from '../src/db/d1.mjs';
 import { createFakeD1 } from './helpers/fake-d1.mjs';
+import { todayIso } from '../src/core/helpers.mjs';
 
 const fixture = fs.readFileSync(
   path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/anime-sample.md'),
@@ -58,6 +59,16 @@ test('parseAnimeMd keeps memo, star, unread notes and extra URLs as plain text',
   assert.equal(sister.url, 'https://yanmaga.jp/comics/%E5%A6%B9%E3%81%AF%E7%9F%A5%E3%81%A3%E3%81%A6%E3%81%84%E3%82%8B');
   assert.match(sister.memo, /comic-days\.com\/episode\/12207421983745401564/);
   assert.equal(sister.unreadNote, '18-40, 45-62話未読');
+});
+
+test('importWorks initializes last_episode_date to the import date', async () => {
+  const db = createDb(createFakeD1());
+  const parsed = parseAnimeMd(fixture);
+  await importWorks(db, parsed, { commit: true, importDate: '2026-12-25' });
+  const works = await db.listWorks();
+  assert.equal(works.length, 10);
+  for (const w of works) assert.equal(w.last_episode_date, '2026-12-25');
+  assert.equal(todayIso(new Date('2026-12-24T16:00:00Z')), '2026-12-25');
 });
 
 test('importWorks commits once and skips duplicates on a second run', async () => {

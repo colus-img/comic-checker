@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runImport } from '../scripts/import.mjs';
 import { buildMigrationSql } from '../scripts/migrate-cw-plugin-id.mjs';
+import { bootstrapSql } from '../scripts/migrate-unread-bootstrap.mjs';
 import { createFakeD1 } from './helpers/fake-d1.mjs';
 import { createDb } from '../src/db/d1.mjs';
 
@@ -26,6 +27,16 @@ test('preview reports counts without writing, commit inserts real Anime.md once'
   const again = await runImport({ d1, commit: true, log });
   assert.equal(again.inserted, 0);
   assert.equal(again.duplicates, 247);
+});
+
+test('bootstrap SQL initializes last_episode_date in JST and clears stale unread rows', () => {
+  const sql = bootstrapSql();
+  assert.match(sql, /UPDATE works SET last_episode_date = date\('now', '\+9 hours'\) WHERE last_episode_date IS NULL;/);
+  assert.match(sql, /UPDATE update_events SET read_at = datetime\('now'\) WHERE read_at IS NULL;/);
+  // 実際に SQLite で構文と冪等性を確認する
+  const d1 = createFakeD1();
+  d1.exec(sql);
+  d1.exec(sql);
 });
 
 test('migration SQL fixes Comic Walker rows only and uses stable KC_ codes', () => {

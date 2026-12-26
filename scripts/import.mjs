@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { parseAnimeMd, importWorks } from '../src/core/importer.mjs';
 import { createDb } from '../src/db/d1.mjs';
 import { createFakeD1 } from '../tests/helpers/fake-d1.mjs';
+import { todayIso } from '../src/core/helpers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const defaultMd = path.join(root, 'docs', 'Anime.md');
@@ -16,7 +17,7 @@ const defaultMd = path.join(root, 'docs', 'Anime.md');
 const COLUMNS = [
   'title', 'plugin_id', 'external_id', 'url', 'check_url', 'state',
   'next_update_date', 'date_confidence', 'date_source', 'date_mode',
-  'unread_note', 'memo', 'starred',
+  'last_episode_date', 'unread_note', 'memo', 'starred',
 ];
 
 const sqlQuote = (v) => {
@@ -24,13 +25,14 @@ const sqlQuote = (v) => {
   return "'" + String(v).replaceAll("'", "''") + "'";
 };
 
-export function buildInsertSql(parsed) {
+export function buildInsertSql(parsed, importDate = todayIso()) {
   return parsed.works.map((w) => {
     const row = {
       title: w.title, plugin_id: w.pluginId, external_id: w.externalId,
       url: w.url, check_url: w.checkUrl, state: w.state,
       next_update_date: w.nextUpdateDate, date_confidence: w.dateConfidence,
       date_source: w.dateSource, date_mode: w.dateMode,
+      last_episode_date: importDate,
       unread_note: w.unreadNote, memo: w.memo, starred: w.starred,
     };
     return `INSERT OR IGNORE INTO works (${COLUMNS.join(', ')}) VALUES ` +
