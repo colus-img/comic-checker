@@ -22,6 +22,10 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
     patch.last_episode_label = result.latestEpisode;
     patch.last_episode_date = result.latestEpisodeDate || null;
     patch.last_episode_url = result.latestEpisodeUrl || null;
+    // 公開日を返さないプラグインでも、チェック時点を基準に以降の差分を取れるようにする
+    if (!patch.last_episode_date && !work.last_episode_date) {
+      patch.last_episode_date = todayIso(now);
+    }
   }
   // 全話履歴を毎回 INSERT しない: 前回観測より新しい話だけを記録する。
   // 観測履歴が無い初回は未読スタックへ一切登録せず、last_episode_date だけを初期化する。

@@ -251,6 +251,24 @@ test('cadence advances estimated dates even for manual-plugin works', async () =
   assert.equal(work.date_source, 'estimated');
 });
 
+test('seeds last_episode_date with check date when plugin lacks episode dates', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db);
+  const plugins = pluginMap({ latestEpisode: '第1話', latestEpisodeDate: null, episodes: [] });
+  const first = await checkWork(db, plugins, orig.id, NOW);
+  assert.equal(first.work.last_episode_date, '2026-12-23');
+
+  const plugins2 = pluginMap({
+    latestEpisode: '第2話',
+    latestEpisodeDate: '2026-12-29',
+    episodes: [{ episodeDate: '2026-12-29', episodeLabel: '第2話' }],
+  });
+  await checkWork(db, plugins2, orig.id, new Date(2026, 11, 29));
+  const unread = await db.listUnreadEvents();
+  assert.equal(unread.length, 1);
+  assert.equal(unread[0].episode_date, '2026-12-29');
+});
+
 test('manual date still wins in cadence mode until it is released', async () => {
   const db = createDb(createFakeD1());
   const orig = await makeWork(db, {
