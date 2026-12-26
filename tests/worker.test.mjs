@@ -149,6 +149,39 @@ test('POST /api/works/:id/read advances manual-plugin cadence over manual date',
   assert.notEqual(body.work.next_update_date, '2027-01-26');
 });
 
+test('PATCH without next_update_date preserves date_source and date_confidence', async () => {
+  const { worker, db } = setup();
+  const cookie = await login(worker);
+  const headers = { cookie, 'content-type': 'application/json' };
+  const created = await (await worker.fetch(new Request('https://example.com/api/works', {
+    method: 'POST', headers,
+    body: JSON.stringify({
+      title: 'テスト', url: 'https://www.sunday-webry.com/episode/1',
+      date_mode: 'cadence',
+      cadence_json: JSON.stringify({ type: 'weekly', weekdays: [2] }),
+    }),
+  }), ENV, {})).json();
+  await db.updateWork(created.work.id, {
+    next_update_date: '2026-12-29', date_confidence: 'estimated', date_source: 'estimated',
+  });
+
+  const res = await worker.fetch(new Request(`https://example.com/api/works/${created.work.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ memo: 'メモだけ変更' }),
+  }), ENV, {});
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.work.memo, 'メモだけ変更');
+  assert.equal(body.work.date_source, 'estimated');
+  assert.equal(body.work.date_confidence, 'estimated');
+  assert.equal(body.work.next_update_date, '2026-12-29');
+
+  const changed = await (await worker.fetch(new Request(`https://example.com/api/works/${created.work.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ next_update_date: '2027-01-05' }),
+  }), ENV, {})).json();
+  assert.equal(changed.work.date_source, 'manual');
+  assert.equal(changed.work.date_confidence, 'confirmed');
+});
+
 test('scheduled uses dedicated 12:00 JST cron for /new and 15-minute cron for batches', async () => {
   const { worker, db } = setup();
   await db.setSetting('last_daily_new', '2000-01-01');

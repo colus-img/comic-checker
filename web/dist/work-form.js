@@ -1,0 +1,17 @@
+// 編集フォームの値からPATCH本文を作る（日付が変わったときだけ next_update_date を含める）
+export function buildWorkBody(form, initialDate = '') {
+  const currentDate = form.date || '';
+  const body = {
+    title: (form.title || '').trim(),
+    url: (form.url || '').trim(),
+    state: form.state || 'undecided',
+    date_mode: form.date_mode || 'inherit',
+    cadence_json: (form.cadence_json || '').trim() || null,
+    memo: form.memo || '',
+    starred: form.starred ? 1 : 0,
+  };
+  if (currentDate !== (initialDate || '')) {
+    body.next_update_date = currentDate || null;
+  }
+  return body;
+}

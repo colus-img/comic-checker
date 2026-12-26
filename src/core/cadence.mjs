@@ -65,7 +65,7 @@ export function nextEstimatedDate(work, now = new Date()) {
   if (!cadence) return null;
 
   const today = toJstDate(now);
-  const anchor = parseIso(cadence.anchor || work.cadence_anchor) || today;
+  const anchor = parseIso(cadence.anchor || work.cadence_anchor || work.last_episode_date) || today;
 
   if (cadence.type === 'weekly') {
     const candidates = (cadence.weekdays || [])
@@ -85,9 +85,7 @@ export function nextEstimatedDate(work, now = new Date()) {
   }
 
   if (cadence.type === 'nth_weekday') {
-    const nths = Array.isArray(cadence.nths)
-      ? cadence.nths
-      : [cadence.nth ?? 2];
+    const nths = Array.isArray(cadence.nths) ? cadence.nths : [2];
     if (typeof cadence.weekday !== 'number') return null;
     const candidates = [];
     for (let i = 0; i < 3; i++) {

@@ -20,7 +20,6 @@ export function deserializeCadence(json) {
   if (Array.isArray(data.weekdays)) state.weekdays = data.weekdays.map(Number);
   if (typeof data.weekday === 'number') state.weekday = data.weekday;
   if (Array.isArray(data.nths)) state.nths = data.nths.map((n) => (n === 'last' ? 'last' : Number(n)));
-  else if (data.nth !== undefined) state.nths = [data.nth === 'last' ? 'last' : Number(data.nth)];
   if (data.day !== undefined) state.day = data.day === 'last' ? 'last' : Number(data.day);
   if (Number(data.days) > 0) state.days = Number(data.days);
   if (data.anchor) state.anchor = String(data.anchor);

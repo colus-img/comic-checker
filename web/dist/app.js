@@ -2,6 +2,7 @@
 import {
   serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
 } from './cadence-form.js';
+import { buildWorkBody } from './work-form.js';
 
 const $ = (id) => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -287,6 +288,7 @@ function openModal(work = null) {
   $('f-url').value = work?.url || '';
   $('f-state').value = work?.state || 'undecided';
   $('f-date').value = work?.next_update_date || '';
+  $('f-date').dataset.initial = $('f-date').value;
   $('f-mode').value = work?.date_mode || 'inherit';
   $('f-cadence').value = work?.cadence_json || '';
   $('f-memo').value = work?.memo || '';
@@ -301,7 +303,7 @@ function openModal(work = null) {
     : '未取得';
   $('edit-latest-episode').textContent = latest;
   $('edit-unread-note').textContent = work?.unread_note || 'なし';
-  applyCadenceForm(work?.cadence_json, work?.last_episode_date || '');
+  applyCadenceForm(work?.cadence_json);
   modal.hidden = false;
 }
 
@@ -340,7 +342,7 @@ function updateCadence() {
   $('cadence-editor').hidden = $('f-mode').value !== 'cadence' && !json;
 }
 
-function applyCadenceForm(json, fallbackAnchor = '') {
+function applyCadenceForm(json) {
   const state = deserializeCadence(json);
   $('f-cadence-type').value = state.type;
   document.querySelectorAll('#cadence-editor input[name="wd"]')
@@ -351,23 +353,23 @@ function applyCadenceForm(json, fallbackAnchor = '') {
   $('f-cadence-last-day').checked = state.day === 'last';
   $('f-cadence-day').value = state.day === 'last' ? 25 : String(state.day);
   $('f-cadence-days').value = String(state.days);
-  $('f-cadence-anchor').value = state.anchor || fallbackAnchor;
+  $('f-cadence-anchor').value = state.anchor || '';
   updateCadence();
 }
 
 async function saveWorkForm(event) {
   event.preventDefault();
   const id = $('edit-id').value;
-  const body = {
-    title: $('f-title').value.trim(),
-    url: $('f-url').value.trim(),
+  const body = buildWorkBody({
+    title: $('f-title').value,
+    url: $('f-url').value,
     state: $('f-state').value,
     date_mode: $('f-mode').value,
-    cadence_json: $('f-cadence').value.trim() || null,
+    cadence_json: $('f-cadence').value,
     memo: $('f-memo').value,
-    starred: $('f-starred').checked ? 1 : 0,
-    next_update_date: $('f-date').value || null,
-  };
+    starred: $('f-starred').checked,
+    date: $('f-date').value,
+  }, $('f-date').dataset.initial || '');
   if (id) await api(`/api/works/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
   else await api('/api/works', { method: 'POST', body: JSON.stringify(body) });
   $('edit-modal').hidden = true;

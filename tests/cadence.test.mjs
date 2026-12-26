@@ -36,6 +36,29 @@ test('nth_weekday supports multiple nths such as 2nd and 4th Friday', () => {
   assert.equal(nextEstimatedDate(work({ type: 'nth_weekday', nths: [1, 'last'], weekday: 1 }), now), '2026-12-28');
 });
 
+test('biweekly and interval use last_episode_date as anchor fallback', () => {
+  const now = new Date(2026, 11, 23); // 2026-12-23 (水)
+  const base = { date_mode: 'cadence', cadence_anchor: null, last_episode_date: '2026-12-22' };
+  assert.equal(
+    nextEstimatedDate({ ...base, cadence_json: JSON.stringify({ type: 'biweekly', weekday: 2 }) }, now),
+    '2027-01-05',
+  );
+  assert.equal(
+    nextEstimatedDate({ ...base, cadence_json: JSON.stringify({ type: 'interval', days: 14 }) }, now),
+    '2027-01-05',
+  );
+  // 明示的な anchor が一番優先される
+  assert.equal(
+    nextEstimatedDate({ ...base, cadence_json: JSON.stringify({ type: 'biweekly', weekday: 2, anchor: '2026-12-15' }) }, now),
+    '2026-12-29',
+  );
+  // anchor も last_episode_date も無いときは今日を基準にする
+  assert.equal(
+    nextEstimatedDate({ ...base, last_episode_date: null, cadence_json: JSON.stringify({ type: 'interval', days: 14 }) }, now),
+    '2027-01-06',
+  );
+});
+
 test('variable and missing cadences return null', () => {
   assert.equal(nextEstimatedDate(work({ type: 'variable' }), now), null);
   assert.equal(nextEstimatedDate(work(null), now), null);
