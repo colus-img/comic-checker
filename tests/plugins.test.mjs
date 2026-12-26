@@ -8,6 +8,7 @@ import { todayIso, parseSlashDate } from '../src/core/helpers.mjs';
 
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const detailHtml = fs.readFileSync(path.join(fixtures, 'cw-detail.html'), 'utf8');
+const spiceHtml = fs.readFileSync(path.join(fixtures, 'cw-spice.html'), 'utf8');
 const newHtml = fs.readFileSync(path.join(fixtures, 'cw-new.html'), 'utf8');
 
 const makeCtx = (html, now = new Date(2026, 11, 23)) => ({
@@ -36,7 +37,8 @@ test('Comic Walker fetchWork parses __NEXT_DATA__ for schedule, thumbnail and ep
   assert.equal(result.latestEpisode, '第35話③');
   assert.equal(result.latestEpisodeDate, '2026-12-22');
   assert.match(result.thumbnailUrl, /^https:\/\/cdn\.comic-walker\.com\//);
-  assert.ok(result.episodes.length > 100);
+  assert.ok(result.episodes.length >= 8);
+  assert.equal(result.episodes.every((e) => e.isActive), true);
   assert.deepEqual(result.episodes[0], {
     episodeId: 'KC_0002640003600031_E',
     episodeDate: '2026-12-22',
@@ -50,6 +52,21 @@ test('Comic Walker fetchWork parses __NEXT_DATA__ for schedule, thumbnail and ep
   for (let i = 1; i < result.episodes.length; i++) {
     assert.ok(result.episodes[i - 1].episodeDate >= result.episodes[i].episodeDate);
   }
+});
+
+test('Comic Walker excludes expired and future-dated episodes from observation', async () => {
+  const plugins = loadPlugins();
+  const { plugin } = resolveByUrl(plugins, 'https://comic-walker.com/detail/KC_006051_S?episodeType=latest');
+  const { result, error } = await fetchWork(plugin, { external_id: 'KC_006051_S' }, makeCtx(spiceHtml));
+  assert.equal(error, null);
+  assert.equal(result.latestEpisode, 'Log18-2');
+  assert.equal(result.latestEpisodeDate, '2026-04-17');
+  assert.equal(result.nextUpdateDate, null);
+  for (const ep of result.episodes) {
+    assert.equal(ep.isActive, true);
+    assert.ok(ep.episodeDate <= '2026-12-23');
+  }
+  assert.equal(result.episodes.some((e) => /^Log[2-6]-/.test(e.episodeLabel)), false);
 });
 
 test('Comic Walker ignores unpublished placeholder dates (9999)', async () => {

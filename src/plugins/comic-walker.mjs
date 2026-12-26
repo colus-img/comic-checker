@@ -51,8 +51,12 @@ export default {
     const data = firstQueryData(parseNextData(html));
     if (!data?.work) throw new Error('work data not found in __NEXT_DATA__');
 
+    const today = ctx.todayIso(ctx.now || new Date());
     const episodes = (data.latestEpisodes?.result || [])
-      .filter((e) => e.updateDate && !e.updateDate.startsWith('9999'))
+      // 未公開プレースホルダ(9999)・公開終了話は除外する。
+      // 公開終了話に未来の架空 updateDate が入ることがあり、これを最新話と誤認すると
+      // last_episode_date が未来に汚染されて以降の新着を全部見逃してしまう。
+      .filter((e) => e.updateDate && !e.updateDate.startsWith('9999') && e.isActive !== false)
       .map((e) => ({
         episodeId: e.code || null,
         episodeDate: toJstDate(e.updateDate),
@@ -63,6 +67,7 @@ export default {
         thumbnailUrl: e.thumbnail || '',
         isActive: Boolean(e.isActive),
       }))
+      .filter((ep) => ep.episodeDate && ep.episodeDate <= today)
       .sort((a, b) => b.episodeDate.localeCompare(a.episodeDate));
 
     const latest = episodes[0] || null;
