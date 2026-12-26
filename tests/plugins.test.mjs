@@ -67,6 +67,10 @@ test('Comic Walker excludes inactive / scheduled-future episodes from observatio
     assert.ok(ep.episodeDate <= '2026-12-23');
   }
   assert.equal(result.episodes.some((e) => /^Log[2-6]-/.test(e.episodeLabel)), false);
+  assert.deepEqual(result.scheduledReleases, [
+    { episodeDate: '2027-01-05', episodeCount: 12 },
+  ]);
+  assert.match(result.latestEpisodeUrl, /\?episodeType=latest$/);
 });
 
 test('Comic Walker ignores unpublished placeholder dates (9999)', async () => {

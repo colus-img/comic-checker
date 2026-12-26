@@ -208,6 +208,28 @@ function renderBacklog() {
   }
 }
 
+function renderScheduledReleases(releases = []) {
+  const panel = $('releases-panel');
+  const root = $('releases-list');
+  if (!panel || !root) return;
+  root.innerHTML = '';
+  if (!releases.length) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  for (const r of releases) {
+    const row = tpl('release-row-template');
+    row.href = r.url || '#';
+    const [y, m, d] = (r.release_date || '').split('-').map(Number);
+    const weekday = y ? ['日', '月', '火', '水', '木', '金', '土'][new Date(y, m - 1, d).getDay()] : '';
+    setText(row, 'date', `${m}/${d}(${weekday})`);
+    setText(row, 'title', r.title);
+    setText(row, 'count', `${r.episode_count}話`);
+    root.appendChild(row);
+  }
+}
+
 function renderBanner(items = []) {
   const root = $('today-updates');
   if (!root) return;
@@ -493,8 +515,12 @@ document.addEventListener('input', (event) => {
   try {
     if (page === 'index') {
       await refresh();
-      const { todayItems } = await api('/api/checks/new', { method: 'POST' });
+      const [{ todayItems }, { releases }] = await Promise.all([
+        api('/api/checks/new', { method: 'POST' }),
+        api('/api/scheduled-releases'),
+      ]);
       renderBanner(todayItems || []);
+      renderScheduledReleases(releases || []);
     } else if (page === 'settings') await initSettings();
     else if (page === 'capture') await initCapture();
     else if (page === 'bookmarklet') await initBookmarklet();

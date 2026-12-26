@@ -35,6 +35,9 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
     ? (result.episodes || []).filter((ep) => ep?.episodeDate && ep.episodeDate > cutoff)
     : [];
   await recordEpisodes(db, work.id, observed);
+  if (result.scheduledReleases) {
+    await db.replaceScheduledReleases(work.id, result.scheduledReleases);
+  }
 
   const manualOverride = work.date_source === 'manual' && !allowOverride;
   if (!manualOverride) {

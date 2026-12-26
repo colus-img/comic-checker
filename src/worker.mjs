@@ -152,6 +152,9 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     if (path === '/api/unread-events' && method === 'GET') {
       return json({ events: await db.listUnreadEvents() });
     }
+    if (path === '/api/scheduled-releases' && method === 'GET') {
+      return json({ releases: await db.listScheduledReleases(todayIso(new Date())) });
+    }
     const eventMatch = path.match(/^\/api\/unread-events\/(\d+)\/read$/);
     if (eventMatch && method === 'POST') {
       await db.raw.prepare('UPDATE update_events SET read_at = datetime(\'now\') WHERE id = ?')

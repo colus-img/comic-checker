@@ -6,6 +6,12 @@ section.banner
 		span.banner-note | /new は当日分のみ表示・作品データは自動変更しません
 	.banner-items#today-updates
 
+section.releases-panel#releases-panel hidden=true
+	.releases-head
+		h2 過去話公開!?
+		span.panel-desc 連載ごとに1行（エピソード単位では並べません）
+	.releases-list#releases-list
+
 section.backlog-intro#backlog-intro hidden=true
 	.backlog-title
 		h2 未読の更新（溜まっている分）
@@ -163,6 +169,12 @@ template#banner-item-template
 		span.site-chip data-bind="site"
 		span data-bind="title"
 		span.episode data-bind="episode"
+
+template#release-row-template
+	a.release-row href="" target="_blank" rel="noopener"
+		span.release-date data-bind="date"
+		span.release-title data-bind="title"
+		span.release-count data-bind="count"
 
 template#backlog-day-template
 	section.group.backlog-group

@@ -117,5 +117,27 @@ export function createDb(d1) {
         'WHERE e.read_at IS NULL ORDER BY e.episode_date ASC, w.title ASC',
       );
     },
+    async replaceScheduledReleases(workId, releases = []) {
+      const dates = releases.map((r) => r.episodeDate).filter(Boolean);
+      await run('DELETE FROM scheduled_releases WHERE work_id = ?', workId);
+      for (const r of releases) {
+        if (!r.episodeDate) continue;
+        await run(
+          'INSERT INTO scheduled_releases (work_id, release_date, episode_count) VALUES (?, ?, ?) ' +
+          'ON CONFLICT(work_id, release_date) DO UPDATE SET episode_count = excluded.episode_count, ' +
+          "updated_at = datetime('now')",
+          workId, r.episodeDate, Number(r.episodeCount || 1),
+        );
+      }
+      return dates;
+    },
+    listScheduledReleases(today) {
+      return all(
+        'SELECT r.*, w.title, w.url, w.thumbnail_url, w.plugin_id ' +
+        'FROM scheduled_releases r JOIN works w ON w.id = r.work_id ' +
+        'WHERE r.release_date >= ? ORDER BY r.release_date ASC, w.title ASC',
+        today,
+      );
+    },
   };
 }

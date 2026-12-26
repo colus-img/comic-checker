@@ -251,6 +251,48 @@ h1.page-title
 // ============================================
 // 未読スタック（溜まっている分）
 // ============================================
+.releases-panel
+	background $warn-soft
+	border 1px solid lighten($warn, 60%)
+	border-radius $radius
+	padding 12px 16px
+	margin-bottom 16px
+	.releases-head
+		display flex
+		align-items baseline
+		gap 12px
+		flex-wrap wrap
+		margin-bottom 8px
+		h2
+			font-size 14px
+			color $warn
+	.releases-list
+		display flex
+		flex-direction column
+		gap 6px
+	.release-row
+		display flex
+		align-items center
+		gap 10px
+		background $surface
+		border 1px solid lighten($warn, 65%)
+		border-radius 6px
+		padding 6px 10px
+		font-size 13px
+		&:hover
+			border-color $warn
+	.release-date
+		color $warn
+		font-weight 600
+		font-variant-numeric tabular-nums
+		white-space nowrap
+	.release-title
+		flex 1
+	.release-count
+		color $muted
+		font-size 12px
+		white-space nowrap
+
 .backlog-intro
 	display flex
 	align-items center

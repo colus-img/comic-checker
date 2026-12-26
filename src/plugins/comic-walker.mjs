@@ -52,7 +52,22 @@ export default {
     if (!data?.work) throw new Error('work data not found in __NEXT_DATA__');
 
     const today = ctx.todayIso(ctx.now || new Date());
-    const episodes = (data.latestEpisodes?.result || [])
+    const allEpisodes = data.latestEpisodes?.result || [];
+
+    // isActive=false かつ未来日（9999の未公開プレースホルダを除く）は
+    // 「過去話の一括公開予定」。エピソード単位ではなく公開日ごとに件数だけ集約する。
+    const batches = new Map();
+    for (const e of allEpisodes) {
+      if (e.isActive !== false || !e.updateDate || e.updateDate.startsWith('9999')) continue;
+      const date = toJstDate(e.updateDate);
+      if (!date || date <= today) continue;
+      batches.set(date, (batches.get(date) || 0) + 1);
+    }
+    const scheduledReleases = [...batches.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([episodeDate, episodeCount]) => ({ episodeDate, episodeCount }));
+
+    const episodes = allEpisodes
       // 未公開プレースホルダ(9999)・isActive=false・未来日は除外する。
       // isActive=false かつ未来の updateDate は「公開予定（まだ読めない）」の話であり
       // （例：過去話の一括無料解放予定）、今は未読にせず last_episode_date も汚さない。
@@ -80,6 +95,7 @@ export default {
       latestEpisodeUrl: latest?.episodeUrl || null,
       status: statusOf(data.work.serializationStatus),
       episodes,
+      scheduledReleases,
     };
   },
   async fetchNewUpdates(ctx) {

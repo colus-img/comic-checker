@@ -60,5 +60,16 @@ CREATE TABLE IF NOT EXISTS check_queue (
   due_at TEXT NOT NULL
 );
 
+-- 過去話の一括公開予定（連載・公開日ごとに1行）
+CREATE TABLE IF NOT EXISTS scheduled_releases (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  release_date TEXT NOT NULL,
+  episode_count INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(work_id, release_date)
+);
+
 CREATE INDEX IF NOT EXISTS idx_update_events_unread ON update_events(read_at, episode_date);
 CREATE INDEX IF NOT EXISTS idx_check_queue_due ON check_queue(due_at);
