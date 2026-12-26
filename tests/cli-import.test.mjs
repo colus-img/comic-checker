@@ -33,6 +33,7 @@ test('bootstrap SQL initializes last_episode_date in JST and clears stale unread
   const sql = bootstrapSql();
   assert.match(sql, /UPDATE works SET last_episode_date = date\('now', '\+9 hours'\) WHERE last_episode_date IS NULL;/);
   assert.match(sql, /UPDATE update_events SET read_at = datetime\('now'\) WHERE read_at IS NULL;/);
+  assert.match(sql, /UPDATE works SET last_episode_date = next_update_date/);
   // 実際に SQLite で構文と冪等性を確認する
   const d1 = createFakeD1();
   d1.exec(sql);

@@ -32,7 +32,7 @@ export function buildInsertSql(parsed, importDate = todayIso()) {
       url: w.url, check_url: w.checkUrl, state: w.state,
       next_update_date: w.nextUpdateDate, date_confidence: w.dateConfidence,
       date_source: w.dateSource, date_mode: w.dateMode,
-      last_episode_date: importDate,
+      last_episode_date: w.nextUpdateDate && w.nextUpdateDate < importDate ? w.nextUpdateDate : importDate,
       unread_note: w.unreadNote, memo: w.memo, starred: w.starred,
     };
     return `INSERT OR IGNORE INTO works (${COLUMNS.join(', ')}) VALUES ` +

@@ -131,8 +131,10 @@ const toRow = (w, importDate) => ({
   cadence_json: w.cadenceJson,
   cadence_anchor: w.cadenceAnchor,
   last_episode_label: w.lastEpisodeLabel,
-  // インポート実行日を初期値にして、初回チェックで過去話を誤って未読化しない
-  last_episode_date: w.lastEpisodeDate || importDate,
+  // MDの日付がインポート日より過去なら「最後に観測した更新日」として使い、
+  // 未来の次回予定日ならインポート日に丸める（新着を見逃さないため）
+  last_episode_date: w.lastEpisodeDate
+    || (w.nextUpdateDate && w.nextUpdateDate < importDate ? w.nextUpdateDate : importDate),
   read_up_to: w.readUpTo,
   unread_note: w.unreadNote,
   memo: w.memo,

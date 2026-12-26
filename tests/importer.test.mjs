@@ -61,13 +61,19 @@ test('parseAnimeMd keeps memo, star, unread notes and extra URLs as plain text',
   assert.equal(sister.unreadNote, '18-40, 45-62話未読');
 });
 
-test('importWorks initializes last_episode_date to the import date', async () => {
+test('importWorks seeds last_episode_date with min(MD date, import date)', async () => {
   const db = createDb(createFakeD1());
   const parsed = parseAnimeMd(fixture);
   await importWorks(db, parsed, { commit: true, importDate: '2026-12-25' });
   const works = await db.listWorks();
   assert.equal(works.length, 10);
-  for (const w of works) assert.equal(w.last_episode_date, '2026-12-25');
+  // 過去のMD日付は「最後に観測した話の日付」として使う
+  assert.equal(byTitle(works, '皇帝の薬膳妃').last_episode_date, '2026-12-22');
+  // 未来の次回予定日はインポート日に丸めて、新着を見逃さない
+  assert.equal(byTitle(works, 'アイム・ウォッチング・ユー').last_episode_date, '2026-12-25');
+  assert.equal(byTitle(works, '弟子入り厨娘ごはん日記').last_episode_date, '2026-12-25');
+  // 日付なし（更新未定など）もインポート日
+  assert.equal(byTitle(works, 'フードコートで、また明日。').last_episode_date, '2026-12-25');
   assert.equal(todayIso(new Date('2026-12-24T16:00:00Z')), '2026-12-25');
 });
 
