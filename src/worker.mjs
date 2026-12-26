@@ -1,7 +1,7 @@
 import { loadPlugins, resolveByUrl, fetchWork as runPluginFetch } from './core/plugins.mjs';
 import { createDb } from './db/d1.mjs';
 import {
-  markRead, checkWork, setNextDate, clearManualDate, createWork, updateWork, deleteWork, listWorks,
+  markRead, checkWork, setNextDate, createWork, updateWork, deleteWork, listWorks,
 } from './core/works.mjs';
 import { DEFAULT_SETTINGS } from './core/constants.mjs';
 import { todayIso } from './core/helpers.mjs';
@@ -117,14 +117,10 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
       return json({ work: await db.getWork(inserted.id) }, 201);
     }
 
-    const workMatch = path.match(/^\/api\/works\/(\d+)(?:\/(read|check|release-manual))?$/);
+    const workMatch = path.match(/^\/api\/works\/(\d+)(?:\/(read|check))?$/);
     if (workMatch) {
       const id = Number(workMatch[1]);
       const action = workMatch[2];
-      if (action === 'release-manual' && method === 'POST') {
-        const work = await clearManualDate(db, id, new Date());
-        return work ? json({ work }) : json({ error: 'not found' }, 404);
-      }
       if (action === 'read' && method === 'POST') {
         const { work, error } = await markRead(db, plugins, id, new Date());
         return json({ work, error });

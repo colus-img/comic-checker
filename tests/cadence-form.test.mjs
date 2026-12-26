@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { serializeCadence, deserializeCadence, cadenceSummary } from '../web/src/cadence-form.js';
+import {
+  serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
+} from '../web/src/cadence-form.js';
 
 test('serializeCadence builds a weekly cadence from selected weekdays', () => {
   assert.equal(
@@ -38,6 +40,18 @@ test('deserializeCadence round-trips every supported type', () => {
   }
   assert.equal(deserializeCadence('{bad json').type, 'none');
   assert.equal(deserializeCadence(null).type, 'none');
+});
+
+test('hasComputableCadence tells whether cadence can produce a next date', () => {
+  assert.equal(hasComputableCadence(null), false);
+  assert.equal(hasComputableCadence('{"type":"weekly","weekdays":[2]}'), true);
+  assert.equal(hasComputableCadence('{"type":"biweekly","weekday":2,"anchor":"2026-12-22"}'), true);
+  assert.equal(hasComputableCadence('{"type":"nth_weekday","nths":[2,4],"weekday":5}'), true);
+  assert.equal(hasComputableCadence('{"type":"monthly_day","day":25}'), true);
+  assert.equal(hasComputableCadence('{"type":"interval","days":14}'), true);
+  assert.equal(hasComputableCadence('{"type":"variable"}'), false);
+  assert.equal(hasComputableCadence('{"type":"weekly","weekdays":[]}'), false);
+  assert.equal(hasComputableCadence('{bad json'), false);
 });
 
 test('cadenceSummary explains the setting in Japanese', () => {

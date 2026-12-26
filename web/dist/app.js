@@ -1,5 +1,7 @@
 // API 駆動のフロントエンド（素の ESM／ビルド不要）
-import { serializeCadence, deserializeCadence, cadenceSummary } from './cadence-form.js';
+import {
+  serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
+} from './cadence-form.js';
 
 const $ = (id) => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -130,8 +132,16 @@ function makeWorkRow(work) {
   } else {
     delayed.remove();
   }
+  if (work.plugin_id === 'manual') {
+    // プラグイン未対応作品は「再チェック」を出さない
+    row.querySelector('[data-action="check"]')?.remove();
+    const noCadence = row.querySelector('[data-bind="no-cadence"]');
+    if (hasComputableCadence(work.cadence_json)) noCadence?.remove();
+    else row.querySelector('[data-action="read"]')?.remove();
+  } else {
+    row.querySelector('[data-bind="no-cadence"]')?.remove();
+  }
   if (work.state === 'completed') row.querySelector('[data-action="read"]')?.remove();
-  if (work.date_source !== 'manual') row.querySelector('[data-action="release-manual"]')?.remove();
   return row;
 }
 
@@ -285,7 +295,6 @@ function openModal(work = null) {
   $('edit-confidence').textContent = work?.date_confidence === 'estimated'
     ? '推定（?）'
     : work?.date_confidence === 'confirmed' ? '確定' : '—';
-  $('edit-release-manual').hidden = work?.date_source !== 'manual';
   $('edit-read-up-to').textContent = work?.read_up_to || '未記録';
   const latest = work?.last_episode_label
     ? work.last_episode_label + (work.last_episode_date ? ` (${shortDate(work.last_episode_date)})` : '')
@@ -477,14 +486,6 @@ document.addEventListener('click', async (event) => {
     if (action === 'check' && id) {
       await api(`/api/works/${id}/check`, { method: 'POST' });
       toast('更新をチェックしました');
-      await refresh();
-      return;
-    }
-    if (action === 'release-manual' && (id || $('edit-id')?.value)) {
-      const targetId = id || $('edit-id').value;
-      await api(`/api/works/${targetId}/release-manual`, { method: 'POST' });
-      if ($('edit-modal')) $('edit-modal').hidden = true;
-      toast('手動日付を解除しました');
       await refresh();
       return;
     }

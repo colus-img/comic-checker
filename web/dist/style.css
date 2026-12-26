@@ -572,6 +572,15 @@ label.radio {
   font-weight: 600;
   margin-right: 10px;
 }
+.no-cadence {
+  font-size: 11px;
+  color: #6b7280;
+  background: #fafbfc;
+  border: 1px dashed #e2e5ea;
+  border-radius: 4px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
 .cadence-editor {
   border: 1px solid #e2e5ea;
   border-radius: 6px;

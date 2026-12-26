@@ -39,7 +39,10 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
     await db.replaceScheduledReleases(work.id, result.scheduledReleases);
   }
 
-  const manualOverride = work.date_source === 'manual' && !allowOverride;
+  const defaultMode = await db.getSetting('date_mode_default', 'date');
+  const effectiveMode = work.date_mode === 'inherit' ? defaultMode : work.date_mode;
+  // 手動日付の保護は date モードのみ。cadence モードでは周期／サイト確定日が優先する。
+  const manualOverride = work.date_source === 'manual' && !allowOverride && effectiveMode !== 'cadence';
   if (!manualOverride) {
     let next = null;
     if (result.nextUpdateDate) {
@@ -80,7 +83,7 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
 async function applyCadenceForManualPlugin(db, work, now) {
   const defaultMode = await db.getSetting('date_mode_default', 'date');
   const mode = work.date_mode === 'inherit' ? defaultMode : work.date_mode;
-  if (mode !== 'cadence' || work.date_source === 'manual') return work;
+  if (mode !== 'cadence') return work;
   const next = computeNextDate(work, now, defaultMode);
   if (!next.date) return work;
   return db.updateWork(work.id, {
@@ -141,20 +144,6 @@ export async function setNextDate(db, workId, date, { source = 'manual' } = {}) 
     date_confidence: date ? 'confirmed' : null,
     date_source: date ? source : null,
     state: date ? 'scheduled' : 'undecided',
-  });
-}
-
-// 「手動解除」: 手動日付の固定を外し、cadence が有効なら周期から次回日を再計算する
-export async function clearManualDate(db, workId, now = new Date()) {
-  const work = await db.getWork(workId);
-  if (!work) return null;
-  const defaultMode = await db.getSetting('date_mode_default', 'date');
-  const next = computeNextDate(work, now, defaultMode);
-  return db.updateWork(workId, {
-    next_update_date: next.date || null,
-    date_confidence: next.date ? next.confidence : null,
-    date_source: next.date ? next.source : null,
-    state: next.date ? 'scheduled' : 'undecided',
   });
 }
 

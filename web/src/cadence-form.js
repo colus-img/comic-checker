@@ -56,6 +56,14 @@ export function serializeCadence(state) {
   }
 }
 
+export function hasComputableCadence(json) {
+  const state = deserializeCadence(json);
+  if (state.type === 'weekly') return state.weekdays.length > 0;
+  if (state.type === 'nth_weekday') return typeof state.weekday === 'number' && state.nths.length > 0;
+  if (['biweekly', 'monthly_day', 'interval'].includes(state.type)) return true;
+  return false;
+}
+
 export function cadenceSummary(cadence) {
   const state = deserializeCadence(cadence);
   switch (state.type) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createDb } from '../src/db/d1.mjs';
 import { createFakeD1 } from './helpers/fake-d1.mjs';
 import {
-  markRead, checkWork, setNextDate, recordEpisodes, clearManualDate,
+  markRead, checkWork, setNextDate, recordEpisodes,
   createWork, updateWork, deleteWork, listWorks,
 } from '../src/core/works.mjs';
 import manual from '../src/plugins/manual.mjs';
@@ -269,7 +269,7 @@ test('seeds last_episode_date with check date when plugin lacks episode dates', 
   assert.equal(unread[0].episode_date, '2026-12-29');
 });
 
-test('manual date still wins in cadence mode until it is released', async () => {
+test('cadence mode overrides manual date on manual-plugin works', async () => {
   const db = createDb(createFakeD1());
   const orig = await makeWork(db, {
     plugin_id: 'www.sunday-webry.com',
@@ -278,26 +278,47 @@ test('manual date still wins in cadence mode until it is released', async () => 
     date_mode: 'cadence',
     cadence_json: JSON.stringify({ type: 'weekly', weekdays: [2] }),
   });
-  await setNextDate(db, orig.id, '2027-01-26'); // 休載中の仮の日付
+  await setNextDate(db, orig.id, '2027-01-26');
 
-  const afterRead = await markRead(db, new Map([['manual', manual]]), orig.id, NOW);
-  assert.equal(afterRead.work.next_update_date, '2027-01-26');
-  assert.equal(afterRead.work.date_source, 'manual');
-
-  const released = await clearManualDate(db, orig.id, NOW);
-  assert.equal(released.next_update_date, '2026-12-29');
-  assert.equal(released.date_confidence, 'estimated');
-  assert.equal(released.date_source, 'estimated');
-  assert.equal(released.state, 'scheduled');
+  const { work } = await markRead(db, new Map([['manual', manual]]), orig.id, NOW);
+  assert.equal(work.next_update_date, '2026-12-29');
+  assert.equal(work.date_confidence, 'estimated');
+  assert.equal(work.date_source, 'estimated');
+  assert.equal(work.state, 'scheduled');
 });
 
-test('clearManualDate without cadence moves work to undecided', async () => {
+test('date mode protects manual date on manual-plugin works', async () => {
   const db = createDb(createFakeD1());
-  const orig = await setNextDate(db, (await makeWork(db)).id, '2027-01-26');
-  const work = await clearManualDate(db, orig.id, NOW);
-  assert.equal(work.next_update_date, null);
-  assert.equal(work.date_source, null);
-  assert.equal(work.state, 'undecided');
+  const orig = await makeWork(db, {
+    plugin_id: 'www.sunday-webry.com',
+    external_id: 'https://www.sunday-webry.com/episode/1',
+    url: 'https://www.sunday-webry.com/episode/1',
+    date_mode: 'date',
+    cadence_json: JSON.stringify({ type: 'weekly', weekdays: [2] }),
+  });
+  await setNextDate(db, orig.id, '2027-01-26');
+
+  const { work } = await markRead(db, new Map([['manual', manual]]), orig.id, NOW);
+  assert.equal(work.next_update_date, '2027-01-26');
+  assert.equal(work.date_source, 'manual');
+  assert.equal(work.state, 'scheduled');
+});
+
+test('manual plugin without computable cadence keeps date and never becomes undecided', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, {
+    plugin_id: 'www.sunday-webry.com',
+    external_id: 'https://www.sunday-webry.com/episode/1',
+    url: 'https://www.sunday-webry.com/episode/1',
+    date_mode: 'cadence',
+    cadence_json: JSON.stringify({ type: 'variable' }),
+  });
+  await setNextDate(db, orig.id, '2026-12-29');
+
+  const { work } = await markRead(db, new Map([['manual', manual]]), orig.id, NOW);
+  assert.equal(work.next_update_date, '2026-12-29');
+  assert.equal(work.date_source, 'manual');
+  assert.equal(work.state, 'scheduled');
 });
 
 test('createWork, updateWork, deleteWork and listWorks wrap DbApi', async () => {

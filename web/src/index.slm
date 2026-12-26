@@ -47,7 +47,6 @@ section.backlog-intro#backlog-intro hidden=true
 			span.edit-status-label 現在の状態
 			span.source-tag#edit-source
 			span.source-tag#edit-confidence
-			button.btn.btn-small#edit-release-manual type="button" data-action="release-manual" 手動解除
 		.edit-episodes
 			span 最終既読話
 			strong#edit-read-up-to
@@ -233,5 +232,6 @@ template#work-row-template
 			span.delayed data-bind="delayed"
 			.work-actions
 				button.btn.btn-read type="button" data-action="read" 読んだ ✓
+				span.no-cadence data-bind="no-cadence" 更新周期未設定
 				button.btn.btn-small type="button" data-action="check" 再チェック
 				button.btn.btn-small type="button" data-action="edit" 編集

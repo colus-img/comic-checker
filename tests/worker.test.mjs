@@ -123,8 +123,8 @@ test('POST /api/capture can fetch observed info for the capture screen', async (
   assert.equal(body.info.latestEpisode, '第2話');
 });
 
-test('POST /api/works/:id/release-manual clears manual date and applies cadence', async () => {
-  const { worker, db } = setup();
+test('POST /api/works/:id/read advances manual-plugin cadence over manual date', async () => {
+  const { worker } = setup();
   const cookie = await login(worker);
   const headers = { cookie, 'content-type': 'application/json' };
   const created = await (await worker.fetch(new Request('https://example.com/api/works', {
@@ -139,15 +139,14 @@ test('POST /api/works/:id/release-manual clears manual date and applies cadence'
   }), ENV, {})).json();
   assert.equal(created.work.date_source, 'manual');
 
-  const res = await worker.fetch(new Request(`https://example.com/api/works/${created.work.id}/release-manual`, {
+  const res = await worker.fetch(new Request(`https://example.com/api/works/${created.work.id}/read`, {
     method: 'POST', headers: { cookie },
   }), ENV, {});
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.work.date_source, 'estimated');
   assert.equal(body.work.date_confidence, 'estimated');
-  assert.ok(body.work.next_update_date);
-  assert.equal(typeof body.work.id, 'number');
+  assert.notEqual(body.work.next_update_date, '2027-01-26');
 });
 
 test('scheduled uses dedicated 12:00 JST cron for /new and 15-minute cron for batches', async () => {
