@@ -53,9 +53,10 @@ export default {
 
     const today = ctx.todayIso(ctx.now || new Date());
     const episodes = (data.latestEpisodes?.result || [])
-      // 未公開プレースホルダ(9999)・公開終了話は除外する。
-      // 公開終了話に未来の架空 updateDate が入ることがあり、これを最新話と誤認すると
-      // last_episode_date が未来に汚染されて以降の新着を全部見逃してしまう。
+      // 未公開プレースホルダ(9999)・isActive=false・未来日は除外する。
+      // isActive=false かつ未来の updateDate は「公開予定（まだ読めない）」の話であり
+      // （例：過去話の一括無料解放予定）、今は未読にせず last_episode_date も汚さない。
+      // 公開日を迎えて isActive=true になった時点で、新しく読める話として未読に載る。
       .filter((e) => e.updateDate && !e.updateDate.startsWith('9999') && e.isActive !== false)
       .map((e) => ({
         episodeId: e.code || null,

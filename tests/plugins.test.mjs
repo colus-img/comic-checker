@@ -54,7 +54,7 @@ test('Comic Walker fetchWork parses __NEXT_DATA__ for schedule, thumbnail and ep
   }
 });
 
-test('Comic Walker excludes expired and future-dated episodes from observation', async () => {
+test('Comic Walker excludes inactive / scheduled-future episodes from observation', async () => {
   const plugins = loadPlugins();
   const { plugin } = resolveByUrl(plugins, 'https://comic-walker.com/detail/KC_006051_S?episodeType=latest');
   const { result, error } = await fetchWork(plugin, { external_id: 'KC_006051_S' }, makeCtx(spiceHtml));
