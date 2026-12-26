@@ -2,7 +2,7 @@
 import {
   serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
 } from './cadence-form.js';
-import { buildWorkBody } from './work-form.js';
+import { buildWorkBody, isManualPlugin } from './work-form.js';
 
 const $ = (id) => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -80,7 +80,9 @@ function toast(message) {
   toastTimer = setTimeout(() => { node.hidden = true; }, 2400);
 }
 
-let state = { works: [], events: [], settings: {}, plugins: [] };
+let state = {
+  works: [], events: [], settings: {}, plugins: [], pluginIds: new Set(['comic-walker']),
+};
 
 function groupWorks(works, today) {
   const groups = [
@@ -133,7 +135,7 @@ function makeWorkRow(work) {
   } else {
     delayed.remove();
   }
-  if (work.plugin_id === 'manual') {
+  if (isManualPlugin(work, state.pluginIds)) {
     // プラグイン未対応作品は「再チェック」を出さない
     row.querySelector('[data-action="check"]')?.remove();
     const noCadence = row.querySelector('[data-bind="no-cadence"]');
@@ -266,6 +268,10 @@ async function refresh() {
   ]);
   state.works = worksRes.works || [];
   state.events = eventsRes.events || [];
+  if (Array.isArray(worksRes.plugins)) {
+    state.plugins = worksRes.plugins;
+    state.pluginIds = new Set(worksRes.plugins.filter((p) => p.id !== 'manual').map((p) => p.id));
+  }
   $('today-label').textContent = `今日 ${shortDate(todayIso())}(${weekdayJa(todayIso())})`;
   const select = $('site-filter');
   if (select) {

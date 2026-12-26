@@ -15,3 +15,10 @@ export function buildWorkBody(form, initialDate = '') {
   }
   return body;
 }
+
+// サーバーが resolveByUrl() で判定した has_plugin を優先し、
+// 無ければ既知プラグインID一覧でフォールバック判定する。
+export function isManualPlugin(work, pluginIds = new Set()) {
+  if (typeof work?.has_plugin === 'boolean') return !work.has_plugin;
+  return !pluginIds.has(work?.plugin_id) || work?.plugin_id === 'manual';
+}

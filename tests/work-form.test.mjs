@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWorkBody } from '../web/src/work-form.js';
+import { buildWorkBody, isManualPlugin } from '../web/src/work-form.js';
 
 const form = {
   title: '皇帝の薬膳妃',
@@ -23,4 +23,15 @@ test('buildWorkBody omits next_update_date when unchanged', () => {
 test('buildWorkBody includes next_update_date when changed or cleared', () => {
   assert.equal(buildWorkBody({ ...form, date: '2027-01-05' }, '2026-12-29').next_update_date, '2027-01-05');
   assert.equal(buildWorkBody({ ...form, date: '' }, '2026-12-29').next_update_date, null);
+});
+
+test('isManualPlugin uses server-resolved has_plugin or falls back to plugin IDs', () => {
+  const ids = new Set(['comic-walker']);
+  assert.equal(isManualPlugin({ plugin_id: 'comic-walker' }, ids), false);
+  assert.equal(isManualPlugin({ plugin_id: 'www.sunday-webry.com' }, ids), true);
+  assert.equal(isManualPlugin({ plugin_id: 'comic-days.com' }, ids), true);
+  assert.equal(isManualPlugin({ plugin_id: 'manual' }, ids), true);
+  // サーバーが URL から実プラグインを解決した場合はそちらを優先
+  assert.equal(isManualPlugin({ plugin_id: 'comic-days.com', has_plugin: true }, ids), false);
+  assert.equal(isManualPlugin({ plugin_id: 'comic-walker', has_plugin: false }, ids), true);
 });

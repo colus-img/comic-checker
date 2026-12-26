@@ -88,7 +88,14 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
         q: url.searchParams.get('q') || undefined,
         starred: url.searchParams.get('starred') === '1',
       };
-      return json({ works: await listWorks(db, filter) });
+      const works = await listWorks(db, filter);
+      return json({
+        works: works.map((w) => ({
+          ...w,
+          has_plugin: resolveByUrl(plugins, w.url).plugin.id !== 'manual',
+        })),
+        plugins: [...plugins.values()].map((p) => ({ id: p.id, name: p.name })),
+      });
     }
     if (path === '/api/works' && method === 'POST') {
       const { url: workUrl, next_update_date, ...rest } = body;
