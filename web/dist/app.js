@@ -287,6 +287,11 @@ function openModal(work = null) {
     ? '推定（?）'
     : work?.date_confidence === 'confirmed' ? '確定' : '—';
   $('edit-release-manual').hidden = work?.date_source !== 'manual';
+  $('edit-read-up-to').textContent = work?.read_up_to || '未記録';
+  const latest = work?.last_episode_label
+    ? work.last_episode_label + (work.last_episode_date ? ` (${shortDate(work.last_episode_date)})` : '')
+    : '未取得';
+  $('edit-latest-episode').textContent = latest;
   applyCadenceForm(work?.cadence_json, work?.last_episode_date || '');
   modal.hidden = false;
 }

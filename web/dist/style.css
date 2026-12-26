@@ -557,6 +557,21 @@ label.radio {
 .edit-status button {
   margin-left: auto;
 }
+.edit-episodes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -6px 0 12px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #6b7280;
+}
+.edit-episodes strong {
+  color: #1f2430;
+  font-weight: 600;
+  margin-right: 10px;
+}
 .cadence-editor {
   border: 1px solid #e2e5ea;
   border-radius: 6px;

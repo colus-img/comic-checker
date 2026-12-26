@@ -48,6 +48,11 @@ section.backlog-intro#backlog-intro hidden=true
 			span.source-tag#edit-source
 			span.source-tag#edit-confidence
 			button.btn.btn-small#edit-release-manual type="button" data-action="release-manual" 手動解除
+		.edit-episodes
+			span 最終既読話
+			strong#edit-read-up-to
+			span 最新公開話
+			strong#edit-latest-episode
 		form.edit-form#edit-form
 			input#edit-id type="hidden" name="id"
 			.field
