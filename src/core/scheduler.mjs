@@ -29,11 +29,12 @@ export async function runCronBatch(db, plugins, now = new Date(), { maxWorks = 2
   return { processed: targets.length, errors };
 }
 
-export async function runDailyNew(db, plugins, now = new Date(), items = null) {
+export async function runDailyNew(db, plugins, now = new Date(), items = null, { force = false } = {}) {
   const today = todayIso(now);
 
   // 画面表示のたびに /new を取りに行かない: 当日分はDBのイベントから返す
-  if (items === null && await db.getSetting('last_daily_new') === today) {
+  // force=true（12:00 JST の専用Cron／手動ボタン）のときは必ず取り直す
+  if (!force && items === null && await db.getSetting('last_daily_new') === today) {
     const events = (await db.listUnreadEvents()).filter((e) => e.episode_date === today);
     return {
       todayItems: events.map((e) => ({

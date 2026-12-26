@@ -150,6 +150,29 @@ test('POST /api/works/:id/release-manual clears manual date and applies cadence'
   assert.equal(typeof body.work.id, 'number');
 });
 
+test('scheduled uses dedicated 12:00 JST cron for /new and 15-minute cron for batches', async () => {
+  const { worker, db } = setup();
+  await db.setSetting('last_daily_new', '2000-01-01');
+  let newFetched = 0;
+  const plugins = new Map([
+    ['manual', loadPlugins().get('manual')],
+    ['comic-walker', {
+      id: 'comic-walker', name: 'CW',
+      match: (url) => url.hostname === 'comic-walker.com',
+      extractWorkId: (url) => url.pathname.match(/(KC_[A-Za-z0-9_]+)/)?.[1] || null,
+      async fetchWork() { return { episodes: [] }; },
+      async fetchNewUpdates() { newFetched++; return []; },
+    }],
+  ]);
+  const daily = createWorker(ENV, { plugins, db });
+  const result = await daily.scheduled({ cron: '0 3 * * *' }, ENV, {});
+  assert.equal(result.mode, 'daily_new');
+  assert.equal(newFetched, 1);
+  const batch = await daily.scheduled({ cron: '*/15 * * * *' }, ENV, {});
+  assert.equal(batch.mode, 'batch');
+  assert.equal(newFetched, 1);
+});
+
 test('scheduled cron processes at most two works per invocation', async () => {
   const { worker, db } = setup();
   await db.setSetting('last_daily_new', todayIso(new Date()));

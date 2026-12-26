@@ -169,7 +169,7 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
       return json({ results });
     }
     if (path === '/api/checks/new' && method === 'POST') {
-      const { todayItems } = await runDailyNew(db, plugins, new Date());
+      const { todayItems } = await runDailyNew(db, plugins, new Date(), null, { force: true });
       return json({ todayItems });
     }
 
@@ -231,10 +231,12 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
     },
     async scheduled(controller, runtimeEnv = baseEnv, ctx = {}) {
       const now = new Date();
-      const today = todayIso(now);
-      if (await db.getSetting('daily_new_enabled', 'true') !== 'false'
-          && await db.getSetting('last_daily_new') !== today) {
-        const result = await runDailyNew(db, plugins, now);
+      // 03:00 UTC = 12:00 JST。Comic Walker の更新(11:00 JST)後に /new を取得する専用トリガー
+      if (controller?.cron === '0 3 * * *') {
+        if (await db.getSetting('daily_new_enabled', 'true') === 'false') {
+          return { ok: true, mode: 'daily_new', skipped: true };
+        }
+        const result = await runDailyNew(db, plugins, now, null, { force: true });
         return { ok: true, mode: 'daily_new', todayItems: result.todayItems.length };
       }
       // Workers Free は1呼び出し10ms CPU。1ページのパースだけでも数ms使うため2件に絞る（*/15で1日192件処理可）

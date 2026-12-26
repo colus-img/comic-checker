@@ -101,6 +101,27 @@ test('runDailyNew reuses the cache instead of refetching /new on every call', as
   assert.equal(todayItems[0].episodeDate, '2026-12-23');
 });
 
+test('runDailyNew force option refetches even when today was already recorded', async () => {
+  const db = createDb(createFakeD1());
+  await makeWork(db, 'KC_000264_S');
+  await db.setSetting('last_daily_new', '2026-12-23');
+  let fetched = 0;
+  const plugins = new Map([
+    ['manual', loadPlugins().get('manual')],
+    ['comic-walker', {
+      id: 'comic-walker', name: 'CW', match: () => true, extractWorkId: () => null,
+      async fetchNewUpdates() {
+        fetched++;
+        return [{ code: 'KC_000264_S', episodeId: 'E1', episodeDate: '2026-12-23', episodeLabel: '第35話③', episodeUrl: 'https://example.com/e1' }];
+      },
+    }],
+  ]);
+  const forced = await runDailyNew(db, plugins, NOW, null, { force: true });
+  assert.equal(fetched, 1);
+  assert.equal(forced.todayItems.length, 1);
+  assert.equal((await db.listUnreadEvents()).length, 1);
+});
+
 test('matchCapture finds registered works and returns a candidate for unknown URLs', async () => {
   const db = createDb(createFakeD1());
   const work = await makeWork(db, 'KC_000264_S');

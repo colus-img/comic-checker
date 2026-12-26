@@ -18,7 +18,10 @@ binding = "ASSETS"
 run_worker_first = true
 
 [triggers]
-crons = ["*/15 * * * *"]
+crons = [
+  "*/15 * * * *",  # 作品チェック（1回2件）
+  "0 3 * * *",     # /new 取得（03:00 UTC = 12:00 JST、CWの更新後に実行）
+]
 
 # アクセス用パスコードは secret として設定する:
 #   pnpm exec wrangler secret put CC_PASSCODE
