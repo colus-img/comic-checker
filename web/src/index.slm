@@ -53,6 +53,8 @@ section.backlog-intro#backlog-intro hidden=true
 			strong#edit-read-up-to
 			span 最新公開話
 			strong#edit-latest-episode
+			span 未読メモ
+			strong#edit-unread-note
 		form.edit-form#edit-form
 			input#edit-id type="hidden" name="id"
 			.field
@@ -222,7 +224,6 @@ template#work-row-template
 				span.star data-bind="star"
 				a.work-title href="" target="_blank" rel="noopener" data-bind="title"
 				span.site-chip data-bind="site"
-				span.unread data-bind="unread"
 				span.episode data-bind="episode"
 			.work-memo data-bind="memo"
 		.work-side

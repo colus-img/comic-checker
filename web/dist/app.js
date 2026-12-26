@@ -118,7 +118,6 @@ function makeWorkRow(work) {
   }
   setText(row, 'star', work.starred ? '★' : '');
   setText(row, 'site', siteLabel(work.plugin_id));
-  setText(row, 'unread', work.unread_note || '');
   setText(row, 'episode', work.last_episode_label || '');
   setText(row, 'memo', work.memo || '');
   setText(row, 'date', shortDate(work.next_update_date, work.date_confidence));
@@ -292,6 +291,7 @@ function openModal(work = null) {
     ? work.last_episode_label + (work.last_episode_date ? ` (${shortDate(work.last_episode_date)})` : '')
     : '未取得';
   $('edit-latest-episode').textContent = latest;
+  $('edit-unread-note').textContent = work?.unread_note || 'なし';
   applyCadenceForm(work?.cadence_json, work?.last_episode_date || '');
   modal.hidden = false;
 }
