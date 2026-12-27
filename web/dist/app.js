@@ -2,7 +2,7 @@
 import {
   serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
 } from './cadence-form.js';
-import { buildWorkBody, isManualPlugin } from './work-form.js';
+import { buildWorkBody, isManualPlugin, filterBannerItems } from './work-form.js';
 
 const $ = (id) => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -252,15 +252,18 @@ function renderBanner(items = [], errors = []) {
     warn.textContent = '更新チェックに失敗しました: ' + errors.map((e) => e.error).join(' / ');
     root.appendChild(warn);
   }
-  for (const item of items) {
+  const visible = filterBannerItems(items);
+  for (const item of visible) {
     const a = tpl('banner-item-template');
     a.href = item.episodeUrl || '#';
+    const badge = a.querySelector('[data-bind="new"]');
+    if (!item.isNewSerialization) badge?.remove();
     setText(a, 'site', 'CW');
     setText(a, 'title', item.title || item.code);
     setText(a, 'episode', item.episodeLabel || '');
     root.appendChild(a);
   }
-  if (!items.length) {
+  if (!visible.length) {
     const p = document.createElement('span');
     p.className = 'panel-desc';
     p.textContent = '当日の更新はまだ取得されていません（Cron が毎日チェックします）';

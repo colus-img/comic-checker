@@ -37,16 +37,19 @@ test('runDailyNew keeps only today items and does not mutate works', async () =>
   const work = await makeWork(db, 'KC_000264_S');
   const items = [
     { code: 'KC_000264_S', title: '皇帝の薬膳妃', episodeLabel: '第35話③', episodeDate: '2026-12-23', episodeUrl: 'https://example.com/e1' },
+    { code: 'KC_999999_S', title: '未登録作品', episodeLabel: '第1話', episodeDate: '2026-12-23', episodeUrl: 'https://example.com/e2', isNewSerialization: true },
     { code: 'KC_000264_S', title: '皇帝の薬膳妃', episodeLabel: '第35話②', episodeDate: '2026-12-22', episodeUrl: 'https://example.com/e0' },
   ];
   const { todayItems } = await runDailyNew(db, stubPlugins(), NOW, items);
-  assert.equal(todayItems.length, 1);
+  assert.equal(todayItems.length, 2);
   assert.equal(todayItems[0].episodeDate, '2026-12-23');
   const unchanged = await db.getWork(work.id);
   assert.equal(unchanged.next_update_date, '2026-12-25');
   assert.equal(unchanged.cadence_anchor, '2026-12-22');
   assert.equal((await db.listUnreadEvents()).length, 1);
   assert.equal(await db.getSetting('last_daily_new'), '2026-12-23');
+  assert.equal(todayItems[0].registered, true);
+  assert.equal(todayItems[1].registered, false);
 });
 
 test('runCronBatch respects maxWorks, due_at and state, and schedules next due date', async () => {

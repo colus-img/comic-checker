@@ -114,6 +114,7 @@ export default {
           : `https://${HOST}/detail/${item.code}?episodeType=latest`,
         thumbnailUrl: item.thumbnail || '',
         episodeDate: toJstDate(item.latestUpdateDate),
+        isNewSerialization: Boolean(item.isNewSerialization),
       }))
       .filter((item) => item.episodeDate === today);
   },

@@ -172,6 +172,7 @@ section.backlog-intro#backlog-intro hidden=true
 
 template#banner-item-template
 	a.banner-item href="" target="_blank" rel="noopener"
+		span.badge-new data-bind="new" 新連載
 		span.site-chip data-bind="site"
 		span data-bind="title"
 		span.episode data-bind="episode"

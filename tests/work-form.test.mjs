@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWorkBody, isManualPlugin } from '../web/src/work-form.js';
+import { buildWorkBody, isManualPlugin, filterBannerItems } from '../web/src/work-form.js';
 
 const form = {
   title: '皇帝の薬膳妃',
@@ -34,4 +34,14 @@ test('isManualPlugin uses server-resolved has_plugin or falls back to plugin IDs
   // サーバーが URL から実プラグインを解決した場合はそちらを優先
   assert.equal(isManualPlugin({ plugin_id: 'comic-days.com', has_plugin: true }, ids), false);
   assert.equal(isManualPlugin({ plugin_id: 'comic-walker', has_plugin: false }, ids), true);
+});
+
+test('filterBannerItems keeps only registered works and new serializations', () => {
+  const items = [
+    { code: 'A', registered: true, isNewSerialization: false },
+    { code: 'B', registered: false, isNewSerialization: true },
+    { code: 'C', registered: false, isNewSerialization: false },
+    { code: 'D', registered: true, isNewSerialization: true },
+  ];
+  assert.deepEqual(filterBannerItems(items).map((i) => i.code), ['A', 'B', 'D']);
 });

@@ -65,14 +65,22 @@ export async function runDailyNew(db, plugins, now = new Date(), items = null, {
         collected.push(...fetched);
       }
     }
-    const todayItems = (collected || []).filter((item) => item.episodeDate === today);
-
-    // 当日の更新を update_events に記録するだけで、works の予定日・anchor は変更しない
     const works = await listWorks(db);
     const byExternal = new Map(works.map((w) => [w.external_id, w]));
     const byUrl = new Map(works.map((w) => [w.url, w]));
-    for (const item of todayItems) {
-      const work = byExternal.get(item.code) || byUrl.get(item.episodeUrl);
+    const linked = (collected || [])
+      .filter((item) => item.episodeDate === today)
+      .map((item) => ({
+        ...item,
+        work: byExternal.get(item.code) || byUrl.get(item.episodeUrl) || null,
+      }));
+    const todayItems = linked.map(({ work: _w, ...item }) => ({
+      ...item,
+      registered: Boolean(_w),
+    }));
+
+    // 当日の更新を update_events に記録するだけで、works の予定日・anchor は変更しない
+    for (const { work, ...item } of linked) {
       if (!work) continue;
       await db.recordUpdateEvent({
         work_id: work.id,

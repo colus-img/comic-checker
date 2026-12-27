@@ -18,6 +18,11 @@ export function buildWorkBody(form, initialDate = '') {
 
 // サーバーが resolveByUrl() で判定した has_plugin を優先し、
 // 無ければ既知プラグインID一覧でフォールバック判定する。
+// バナーには「登録済みの更新」と「新連載」だけを出す
+export function filterBannerItems(items = []) {
+  return items.filter((i) => i.registered || i.isNewSerialization);
+}
+
 export function isManualPlugin(work, pluginIds = new Set()) {
   if (typeof work?.has_plugin === 'boolean') return !work.has_plugin;
   return !pluginIds.has(work?.plugin_id) || work?.plugin_id === 'manual';

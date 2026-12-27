@@ -91,6 +91,8 @@ test('Comic Walker fetchNewUpdates returns only today items', async () => {
   for (const item of items) assert.equal(item.episodeDate, '2026-12-23');
   assert.equal(items[0].code, 'KC_021603_S');
   assert.equal(items[0].episodeId, 'KC_0216030000400011_E');
+  assert.equal(items[0].isNewSerialization, true);
+  assert.equal(items.some((i) => i.isNewSerialization === false), true);
   assert.ok(items[0].episodeLabel);
   for (const item of items) assert.ok(item.episodeUrl.endsWith('?episodeType=latest'));
 });
