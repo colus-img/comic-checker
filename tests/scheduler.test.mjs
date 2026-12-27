@@ -40,7 +40,8 @@ test('runDailyNew keeps only today items and does not mutate works', async () =>
     { code: 'KC_999999_S', title: '未登録作品', episodeLabel: '第1話', episodeDate: '2026-12-23', episodeUrl: 'https://example.com/e2', isNewSerialization: true },
     { code: 'KC_000264_S', title: '皇帝の薬膳妃', episodeLabel: '第35話②', episodeDate: '2026-12-22', episodeUrl: 'https://example.com/e0' },
   ];
-  const { todayItems } = await runDailyNew(db, stubPlugins(), NOW, items);
+  const { todayItems, rawCount } = await runDailyNew(db, stubPlugins(), NOW, items);
+  assert.equal(rawCount, 3);
   assert.equal(todayItems.length, 2);
   assert.equal(todayItems[0].episodeDate, '2026-12-23');
   const unchanged = await db.getWork(work.id);

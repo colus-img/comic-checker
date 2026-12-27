@@ -65,6 +65,7 @@ export async function runDailyNew(db, plugins, now = new Date(), items = null, {
         collected.push(...fetched);
       }
     }
+    const rawCount = (collected || []).length;
     const works = await listWorks(db);
     const byExternal = new Map(works.map((w) => [w.external_id, w]));
     const byUrl = new Map(works.map((w) => [w.url, w]));
@@ -93,7 +94,7 @@ export async function runDailyNew(db, plugins, now = new Date(), items = null, {
     }
     // 取得に失敗した日は「完了」扱いにせず、次回Cronで再試行させる
     if (errors.length === 0) await db.setSetting('last_daily_new', today);
-    return { todayItems, cached: false, errors };
+    return { todayItems, cached: false, errors, rawCount };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[runDailyNew] failed:', message, err);

@@ -99,7 +99,9 @@ export default {
     };
   },
   async fetchNewUpdates(ctx) {
-    const html = await ctx.fetchText(`https://${HOST}/new`);
+    const html = await ctx.fetchText(`https://${HOST}/new`, {
+      headers: { 'Cache-Control': 'no-cache' },
+    });
     const data = firstQueryData(parseNextData(html));
     const items = data?.result || [];
     const today = ctx.todayIso(ctx.now || new Date());

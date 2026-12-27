@@ -172,8 +172,8 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
       return json({ results });
     }
     if (path === '/api/checks/new' && method === 'POST') {
-      const { todayItems, errors, fatal } = await runDailyNew(db, plugins, new Date(), null, { force: true });
-      return json({ todayItems, errors, fatal: Boolean(fatal) });
+      const { todayItems, errors, fatal, rawCount } = await runDailyNew(db, plugins, new Date(), null, { force: true });
+      return json({ todayItems, errors, fatal: Boolean(fatal), rawCount });
     }
 
     if (path === '/api/settings') {

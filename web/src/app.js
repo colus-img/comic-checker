@@ -242,7 +242,7 @@ function renderScheduledReleases(releases = []) {
   }
 }
 
-function renderBanner(items = [], errors = []) {
+function renderBanner(items = [], errors = [], rawCount = null) {
   const root = $('today-updates');
   if (!root) return;
   root.innerHTML = '';
@@ -266,7 +266,9 @@ function renderBanner(items = [], errors = []) {
   if (!visible.length) {
     const p = document.createElement('span');
     p.className = 'panel-desc';
-    p.textContent = '当日の更新はまだ取得されていません（Cron が毎日チェックします）';
+    p.textContent = rawCount === null
+      ? '当日の更新はまだ取得されていません（Cron が毎日チェックします）'
+      : `当日の更新はありません（/new 取得 ${rawCount} 件／登録作品・新連載 0 件）`;
     root.appendChild(p);
   }
 }
@@ -538,11 +540,11 @@ document.addEventListener('input', (event) => {
   try {
     if (page === 'index') {
       await refresh();
-      const [{ todayItems }, { releases }] = await Promise.all([
+      const [{ todayItems, errors, rawCount }, { releases }] = await Promise.all([
         api('/api/checks/new', { method: 'POST' }),
         api('/api/scheduled-releases'),
       ]);
-      renderBanner(todayItems || [], errors || []);
+      renderBanner(todayItems || [], errors || [], rawCount);
       renderScheduledReleases(releases || []);
     } else if (page === 'settings') await initSettings();
     else if (page === 'capture') await initCapture();

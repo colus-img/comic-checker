@@ -82,10 +82,18 @@ test('Comic Walker ignores unpublished placeholder dates (9999)', async () => {
   assert.equal(result.latestEpisodeDate, '2026-12-15');
 });
 
-test('Comic Walker fetchNewUpdates returns only today items', async () => {
+test('Comic Walker fetchNewUpdates requests /new with no-cache and returns only today items', async () => {
   const plugins = loadPlugins();
   const { plugin } = resolveByUrl(plugins, 'https://comic-walker.com/new');
-  const { items, error } = await fetchNewUpdates(plugin, makeCtx(newHtml));
+  let headers = null;
+  const { items, error } = await fetchNewUpdates(plugin, {
+    ...makeCtx(newHtml),
+    async fetchText(url, options) {
+      headers = options?.headers;
+      return newHtml;
+    },
+  });
+  assert.equal(headers?.['Cache-Control'], 'no-cache');
   assert.equal(error, null);
   assert.ok(items.length > 0);
   for (const item of items) assert.equal(item.episodeDate, '2026-12-23');
