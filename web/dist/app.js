@@ -2,7 +2,9 @@
 import {
   serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
 } from './cadence-form.js';
-import { buildWorkBody, isManualPlugin, filterBannerItems } from './work-form.js';
+import {
+  buildWorkBody, isManualPlugin, filterBannerItems, filterBacklogEvents,
+} from './work-form.js';
 
 const $ = (id) => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -184,13 +186,15 @@ function renderBacklog() {
   const intro = $('backlog-intro');
   if (!root || !intro) return;
   root.innerHTML = '';
-  if (!state.events.length) {
+  const events = filterBacklogEvents(state.events, todayIso());
+  if (!events.length) {
     intro.hidden = true;
     return;
   }
   intro.hidden = false;
+  $('backlog-range').textContent = '';
   const byDate = new Map();
-  for (const e of state.events) {
+  for (const e of events) {
     if (!byDate.has(e.episode_date)) byDate.set(e.episode_date, []);
     byDate.get(e.episode_date).push(e);
   }

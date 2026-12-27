@@ -23,6 +23,11 @@ export function filterBannerItems(items = []) {
   return items.filter((i) => i.registered || i.isNewSerialization);
 }
 
+// 「未読の更新」は溜まった過去分だけ。当日分は「今日」の欄に任せる。
+export function filterBacklogEvents(events = [], today = '') {
+  return events.filter((e) => e.episode_date && e.episode_date < today);
+}
+
 export function isManualPlugin(work, pluginIds = new Set()) {
   if (typeof work?.has_plugin === 'boolean') return !work.has_plugin;
   return !pluginIds.has(work?.plugin_id) || work?.plugin_id === 'manual';

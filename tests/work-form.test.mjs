@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWorkBody, isManualPlugin, filterBannerItems } from '../web/src/work-form.js';
+import {
+  buildWorkBody, isManualPlugin, filterBannerItems, filterBacklogEvents,
+} from '../web/src/work-form.js';
 
 const form = {
   title: '皇帝の薬膳妃',
@@ -44,4 +46,14 @@ test('filterBannerItems keeps only registered works and new serializations', () 
     { code: 'D', registered: true, isNewSerialization: true },
   ];
   assert.deepEqual(filterBannerItems(items).map((i) => i.code), ['A', 'B', 'D']);
+});
+
+test('filterBacklogEvents keeps only dates before today', () => {
+  const events = [
+    { id: 1, episode_date: '2026-12-22' },
+    { id: 2, episode_date: '2026-12-26' },
+    { id: 3, episode_date: '2026-12-27' },
+    { id: 4, episode_date: '2027-01-05' },
+  ];
+  assert.deepEqual(filterBacklogEvents(events, '2026-12-27').map((e) => e.id), [1, 2]);
 });
