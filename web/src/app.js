@@ -315,9 +315,6 @@ function openModal(work = null) {
   $('f-memo').value = work?.memo || '';
   $('f-starred').checked = Boolean(work?.starred);
   $('edit-source').textContent = sourceLabel[work?.date_source] || '—';
-  $('edit-confidence').textContent = work?.date_confidence === 'estimated'
-    ? '推定（?）'
-    : work?.date_confidence === 'confirmed' ? '確定' : '—';
   $('edit-read-up-to').textContent = work?.read_up_to || '未記録';
   const latest = work?.last_episode_label
     ? work.last_episode_label + (work.last_episode_date ? ` (${shortDate(work.last_episode_date)})` : '')

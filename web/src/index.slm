@@ -43,10 +43,6 @@ section.backlog-intro#backlog-intro hidden=true
 		.modal-head
 			h2#modal-title 作品を追加 / 編集
 			button.btn.btn-small type="button" data-action="close-modal" 閉じる
-		.edit-status
-			span.edit-status-label 現在の状態
-			span.source-tag#edit-source
-			span.source-tag#edit-confidence
 		.edit-episodes
 			span 最終既読話
 			strong#edit-read-up-to
@@ -62,17 +58,18 @@ section.backlog-intro#backlog-intro hidden=true
 			.field
 				label for="f-url" URL
 				input#f-url type="url" name="url" placeholder="https://comic-walker.com/detail/..."
-			.row
-				.field
-					label for="f-state" 状態
-					select#f-state name="state"
-						option value="scheduled" 更新日あり
-						option value="undecided" 更新未定
-						option value="unlikely" 更新なさそう
-						option value="completed" 読了
-				.field
-					label for="f-date" 次回更新日
+			.field
+				label for="f-state" 分類
+				select#f-state name="state"
+					option value="scheduled" 更新日あり
+					option value="undecided" 更新未定
+					option value="unlikely" 更新なさそう
+					option value="completed" 読了
+			.field
+				label for="f-date" 次回更新日
+				.date-input-row
 					input#f-date type="date" name="date"
+					span.source-tag#edit-source
 			.field
 				label for="f-mode" 更新日の扱い
 				select#f-mode name="date_mode"
