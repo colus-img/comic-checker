@@ -172,8 +172,8 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
       return json({ results });
     }
     if (path === '/api/checks/new' && method === 'POST') {
-      const { todayItems } = await runDailyNew(db, plugins, new Date(), null, { force: true });
-      return json({ todayItems });
+      const { todayItems, errors, fatal } = await runDailyNew(db, plugins, new Date(), null, { force: true });
+      return json({ todayItems, errors, fatal: Boolean(fatal) });
     }
 
     if (path === '/api/settings') {
@@ -240,7 +240,12 @@ export function createWorker(baseEnv, { plugins = loadPlugins(), db = createDb(b
           return { ok: true, mode: 'daily_new', skipped: true };
         }
         const result = await runDailyNew(db, plugins, now, null, { force: true });
-        return { ok: true, mode: 'daily_new', todayItems: result.todayItems.length };
+        return {
+          ok: !result.fatal && result.errors.length === 0,
+          mode: 'daily_new',
+          todayItems: result.todayItems.length,
+          errors: result.errors,
+        };
       }
       // Workers Free は1呼び出し10ms CPU。1ページのパースだけでも数ms使うため2件に絞る（*/15で1日192件処理可）
       const result = await runCronBatch(db, plugins, now, { maxWorks: 2 });

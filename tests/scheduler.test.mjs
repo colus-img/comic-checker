@@ -122,6 +122,44 @@ test('runDailyNew force option refetches even when today was already recorded', 
   assert.equal((await db.listUnreadEvents()).length, 1);
 });
 
+test('runDailyNew reports plugin fetch errors via errors array and console.error', async () => {
+  const db = createDb(createFakeD1());
+  const origError = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args.join(' '));
+  try {
+    const plugins = new Map([
+      ['manual', loadPlugins().get('manual')],
+      ['comic-walker', { id: 'comic-walker', name: 'CW', match: () => true, extractWorkId: () => null, async fetchNewUpdates() { throw new Error('edge blocked'); } }],
+    ]);
+    const result = await runDailyNew(db, plugins, NOW, null, { force: true });
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /edge blocked/);
+    assert.ok(logged.some((l) => l.includes('edge blocked')));
+  } finally {
+    console.error = origError;
+  }
+});
+
+test('runDailyNew catches unexpected DB errors instead of throwing 500', async () => {
+  const db = createDb(createFakeD1());
+  await makeWork(db, 'KC_000264_S');
+  const broken = { ...db, recordUpdateEvent: async () => { throw new Error('no such column: episode_id'); } };
+  const origError = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args.join(' '));
+  try {
+    const result = await runDailyNew(broken, stubPlugins(), NOW, [
+      { code: 'KC_000264_S', episodeId: 'E1', episodeDate: '2026-12-23', episodeLabel: '第35話③', episodeUrl: 'https://example.com/e1' },
+    ]);
+    assert.equal(result.fatal, true);
+    assert.match(result.errors[0].error, /no such column: episode_id/);
+    assert.ok(logged.some((l) => l.includes('no such column: episode_id')));
+  } finally {
+    console.error = origError;
+  }
+});
+
 test('matchCapture finds registered works and returns a candidate for unknown URLs', async () => {
   const db = createDb(createFakeD1());
   const work = await makeWork(db, 'KC_000264_S');

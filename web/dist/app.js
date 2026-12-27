@@ -242,10 +242,16 @@ function renderScheduledReleases(releases = []) {
   }
 }
 
-function renderBanner(items = []) {
+function renderBanner(items = [], errors = []) {
   const root = $('today-updates');
   if (!root) return;
   root.innerHTML = '';
+  if (errors.length) {
+    const warn = document.createElement('span');
+    warn.className = 'banner-error';
+    warn.textContent = '更新チェックに失敗しました: ' + errors.map((e) => e.error).join(' / ');
+    root.appendChild(warn);
+  }
   for (const item of items) {
     const a = tpl('banner-item-template');
     a.href = item.episodeUrl || '#';
@@ -533,7 +539,7 @@ document.addEventListener('input', (event) => {
         api('/api/checks/new', { method: 'POST' }),
         api('/api/scheduled-releases'),
       ]);
-      renderBanner(todayItems || []);
+      renderBanner(todayItems || [], errors || []);
       renderScheduledReleases(releases || []);
     } else if (page === 'settings') await initSettings();
     else if (page === 'capture') await initCapture();
