@@ -8,7 +8,6 @@ export const DEFAULT_SETTINGS = {
   check_interval_days: '3',
   auto_check_enabled: 'true',
   auto_url_update: 'true',
-  delay_cycles: '2',
   daily_new_enabled: 'true',
 };
 

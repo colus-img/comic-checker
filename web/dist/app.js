@@ -132,12 +132,6 @@ function makeWorkRow(work) {
   const dateNode = row.querySelector('[data-bind="date"]');
   if (work.date_confidence === 'estimated') dateNode.classList.add('estimated');
   setText(row, 'source', sourceLabel[work.date_source] || '');
-  const delayed = row.querySelector('[data-bind="delayed"]');
-  if (work.date_confidence === 'estimated' && work.next_update_date && work.next_update_date < todayIso()) {
-    delayed.textContent = '更新が遅れている';
-  } else {
-    delayed.remove();
-  }
   if (isManualPlugin(work, state.pluginIds)) {
     // プラグイン未対応作品は「再チェック」を出さない
     row.querySelector('[data-action="check"]')?.remove();
@@ -441,7 +435,6 @@ async function initSettings() {
   $('auto-check').checked = settings.auto_check_enabled !== 'false';
   $('interval').value = settings.check_interval_days;
   $('daily-new').checked = settings.daily_new_enabled !== 'false';
-  $('delay').value = settings.delay_cycles;
   $('auto-url').checked = settings.auto_url_update !== 'false';
 }
 
@@ -451,7 +444,6 @@ async function saveSettings() {
     auto_check_enabled: $('auto-check').checked ? 'true' : 'false',
     check_interval_days: $('interval').value,
     daily_new_enabled: $('daily-new').checked ? 'true' : 'false',
-    delay_cycles: $('delay').value,
     auto_url_update: $('auto-url').checked ? 'true' : 'false',
   };
   await api('/api/settings', { method: 'PATCH', body: JSON.stringify(body) });

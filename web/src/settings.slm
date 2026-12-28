@@ -29,9 +29,6 @@ section.panel
 		label.checkbox
 			input#daily-new type="checkbox"
 			span | /new を毎日チェックして「今日の更新」を表示
-	.field.inline
-		label for="delay" 「更新が遅れている」と表示するサイクル数
-		input#delay.input-short type="number" min="1" max="10" value="2"
 	p.panel-desc Cloudflare 無料枠の制約（1呼び出し 10ms CPU / 50 fetch）に合わせ、Cron で数件ずつ分割して実行します。
 
 section.panel

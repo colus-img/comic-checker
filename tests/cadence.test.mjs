@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextEstimatedDate, computeNextDate, isDelayed } from '../src/core/cadence.mjs';
+import { nextEstimatedDate, computeNextDate } from '../src/core/cadence.mjs';
 
 const now = new Date(2026, 11, 23); // 2026-12-23 (水)
 
@@ -67,7 +67,6 @@ test('variable and missing cadences return null', () => {
 test('invalid cadence JSON is treated as no cadence instead of throwing', () => {
   const bad = { ...work(null), cadence_json: '{not json' };
   assert.equal(nextEstimatedDate(bad, now), null);
-  assert.equal(typeof isDelayed({ ...bad, state: 'scheduled', date_confidence: 'estimated', next_update_date: '2026-12-01' }, now, 2), 'boolean');
 });
 
 test('computeNextDate honors date mode default and per-work override', () => {
@@ -83,15 +82,4 @@ test('computeNextDate honors date mode default and per-work override', () => {
   );
 });
 
-test('isDelayed requires estimated scheduled work and missed cycles', () => {
-  const base = {
-    state: 'scheduled',
-    date_confidence: 'estimated',
-    next_update_date: '2026-12-15',
-    cadence_json: JSON.stringify({ type: 'weekly', weekdays: [3] }),
-  };
-  assert.equal(isDelayed(base, now, 2), true);
-  assert.equal(isDelayed({ ...base, next_update_date: '2026-12-22' }, now, 2), false);
-  assert.equal(isDelayed({ ...base, date_confidence: 'confirmed' }, now, 2), false);
-  assert.equal(isDelayed({ ...base, state: 'undecided' }, now, 2), false);
-});
+

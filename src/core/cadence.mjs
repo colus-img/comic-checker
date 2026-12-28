@@ -31,10 +31,6 @@ function addDays(date, days) {
   return next;
 }
 
-function daysBetween(a, b) {
-  return Math.round((b.getTime() - a.getTime()) / 86400000);
-}
-
 function nextWeekday(today, weekday) {
   let date = addDays(today, 1);
   for (let i = 0; i < 7; i++) {
@@ -123,24 +119,3 @@ export function computeNextDate(work, now = new Date(), dateModeDefault = 'date'
     : { date: null, confidence: null, source: null };
 }
 
-function periodDays(cadence) {
-  if (!cadence) return 7;
-  if (cadence.type === 'biweekly') return 14;
-  if (cadence.type === 'nth_weekday' || cadence.type === 'monthly_day') return 30;
-  if (cadence.type === 'interval' && cadence.days > 0) return cadence.days;
-  if (cadence.type === 'weekly') return 7 / Math.max(1, (cadence.weekdays || []).length);
-  return 7;
-}
-
-export function isDelayed(work, now = new Date(), cycles = 2) {
-  if (work.state !== 'scheduled' || work.date_confidence !== 'estimated' || !work.next_update_date) {
-    return false;
-  }
-  const due = parseIso(work.next_update_date);
-  const today = toJstDate(now);
-  const elapsed = daysBetween(due, today);
-  if (elapsed <= 0) return false;
-  const cadence = parseCadence(work);
-  const missed = Math.floor(elapsed / periodDays(cadence)) + 1;
-  return missed >= cycles;
-}

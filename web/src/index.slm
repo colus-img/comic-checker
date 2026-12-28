@@ -213,7 +213,6 @@ template#work-row-template
 			.work-date
 				span.date-label data-bind="date"
 				span.source-tag data-bind="source"
-			span.delayed data-bind="delayed"
 			.work-actions
 				button.btn.btn-read type="button" data-action="read" 読んだ ✓
 				span.no-cadence data-bind="no-cadence" 更新周期未設定

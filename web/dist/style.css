@@ -451,13 +451,6 @@ h1.page-title {
   border-radius: 4px;
   padding: 0 4px;
 }
-.group .delayed {
-  background: #fffbeb;
-  color: #b45309;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 11px;
-}
 .group .work-actions {
   display: inline-flex;
   gap: 6px;
