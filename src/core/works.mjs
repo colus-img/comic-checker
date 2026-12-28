@@ -43,8 +43,8 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
   const effectiveMode = work.date_mode === 'inherit' ? defaultMode : work.date_mode;
   // 手動日付の保護は date モードのみ。cadence モードでは周期／サイト確定日が優先する。
   const manualOverride = work.date_source === 'manual' && !allowOverride && effectiveMode !== 'cadence';
+  let next = null;
   if (!manualOverride) {
-    let next = null;
     if (result.nextUpdateDate) {
       next = { date: result.nextUpdateDate, confidence: 'confirmed', source: 'plugin' };
     } else {
@@ -67,6 +67,13 @@ async function applyObservation(db, work, result, plugin, { now, allowOverride }
   // 状態の自動降格はプラグインの明示的な status のみ
   if (result.status === 'completed') patch.state = 'completed';
   else if (result.status === 'hiatus') patch.state = 'undecided';
+  else if (result.status === 'undecided' && !manualOverride && next?.confidence !== 'estimated') {
+    // サイト上で次回未定になった作品は古い予定日を消して「更新未定」へ
+    patch.state = 'undecided';
+    patch.next_update_date = null;
+    patch.date_confidence = null;
+    patch.date_source = null;
+  }
 
   const updated = await db.updateWork(work.id, patch);
   const { episodes: _episodes, ...summary } = result;

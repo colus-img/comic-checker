@@ -121,6 +121,31 @@ test('explicit status demotes state, but passed estimated date does not', async 
   assert.equal(kept.work.state, 'scheduled');
 });
 
+test('explicit undecided status clears stale next_update_date in date mode', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, {
+    state: 'scheduled', next_update_date: '2026-12-15',
+    date_confidence: 'confirmed', date_source: 'plugin',
+  });
+  const { work } = await checkWork(db, pluginMap({ status: 'undecided', episodes: [] }), orig.id, NOW);
+  assert.equal(work.state, 'undecided');
+  assert.equal(work.next_update_date, null);
+  assert.equal(work.date_source, null);
+});
+
+test('cadence estimate takes precedence over explicit undecided status in cadence mode', async () => {
+  const db = createDb(createFakeD1());
+  const orig = await makeWork(db, {
+    state: 'scheduled', next_update_date: '2026-12-15',
+    date_mode: 'cadence',
+    cadence_json: JSON.stringify({ type: 'weekly', weekdays: [3] }),
+  });
+  const { work } = await checkWork(db, pluginMap({ status: 'undecided', episodes: [] }), orig.id, NOW);
+  assert.equal(work.state, 'scheduled');
+  assert.equal(work.next_update_date, '2026-12-30');
+  assert.equal(work.date_confidence, 'estimated');
+});
+
 test('passed estimated date is re-estimated from cadence on check', async () => {
   const db = createDb(createFakeD1());
   const orig = await makeWork(db, {

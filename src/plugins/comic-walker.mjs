@@ -27,9 +27,11 @@ function toIsoDate(slashDate) {
   return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
 }
 
-function statusOf(status) {
+function statusOf(status, nextUpdateDateText) {
   if (status === 'completed' || status === 'finished' || status === 'end') return 'completed';
   if (status === 'hiatus' || status === 'suspended') return 'hiatus';
+  // 連載中だが次回更新予定日が出ていない = サイト上「未定」
+  if (!nextUpdateDateText) return 'undecided';
   return undefined;
 }
 
@@ -93,7 +95,7 @@ export default {
       latestEpisode: latest?.episodeLabel || null,
       latestEpisodeDate: latest?.episodeDate || null,
       latestEpisodeUrl: latest?.episodeUrl || null,
-      status: statusOf(data.work.serializationStatus),
+      status: statusOf(data.work.serializationStatus, data.work.nextUpdateDateText),
       episodes,
       scheduledReleases,
     };

@@ -73,6 +73,15 @@ test('Comic Walker excludes inactive / scheduled-future episodes from observatio
   assert.match(result.latestEpisodeUrl, /\?episodeType=latest$/);
 });
 
+test('Comic Walker reports undecided when an ongoing series has no next update date', async () => {
+  const plugins = loadPlugins();
+  const { plugin } = resolveByUrl(plugins, 'https://comic-walker.com/detail/KC_000264_S');
+  const html = detailHtml.replace('"nextUpdateDateText":"2026/12/29"', '"nextUpdateDateText":null');
+  const { result } = await fetchWork(plugin, { external_id: 'KC_000264_S' }, makeCtx(html));
+  assert.equal(result.nextUpdateDate, null);
+  assert.equal(result.status, 'undecided');
+});
+
 test('Comic Walker ignores unpublished placeholder dates (9999)', async () => {
   const plugins = loadPlugins();
   const { plugin } = resolveByUrl(plugins, 'https://comic-walker.com/detail/KC_000264_S');
