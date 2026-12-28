@@ -1,5 +1,14 @@
 import { hasComputableCadence } from './cadence-form.js';
 
+// 一覧の掲載サイトアイコン表記
+export function siteLabel(pluginId) {
+  if (!pluginId) return '—';
+  if (pluginId === 'comic-walker') return 'comic-walker';
+  if (pluginId === 'manual') return '手動';
+  if (pluginId === 'comic.pixiv.net') return 'pixiv';
+  return pluginId.replace(/^www\./, '').split('.')[0];
+}
+
 // 編集フォームの値からPATCH本文を作る（日付が変わったときだけ next_update_date を含める）
 export function buildWorkBody(form, initialDate = '') {
   const currentDate = form.date || '';

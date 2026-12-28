@@ -3,7 +3,7 @@ import {
   serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
 } from './cadence-form.js';
 import {
-  buildWorkBody, isManualPlugin, filterBannerItems, canShowManualReadButton,
+  buildWorkBody, isManualPlugin, filterBannerItems, canShowManualReadButton, siteLabel,
 } from './work-form.js';
 import { collectBacklogRows } from './backlog.js';
 
@@ -55,12 +55,6 @@ function placeholder(title, site) {
   const initial = (title || '?').replace(/^★/, '').slice(0, 1);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="128"><rect width="96" height="128" fill="${color}"/><text x="48" y="74" font-size="44" fill="#fff" text-anchor="middle" font-family="sans-serif">${initial}</text></svg>`;
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
-}
-
-function siteLabel(pluginId) {
-  return (pluginId === 'comic-walker' ? 'CW'
-    : pluginId === 'manual' ? '手動'
-      : pluginId.replace(/^www\./, '').split('.')[0]);
 }
 
 function tpl(id) {
@@ -294,7 +288,7 @@ function renderBanner(items = [], errors = [], rawCount = null) {
     a.href = item.episodeUrl || '#';
     const badge = a.querySelector('[data-bind="new"]');
     if (!item.isNewSerialization) badge?.remove();
-    setText(a, 'site', 'CW');
+    setText(a, 'site', siteLabel('comic-walker'));
     setText(a, 'title', item.title || item.code);
     setText(a, 'episode', item.episodeLabel || '');
     root.appendChild(a);

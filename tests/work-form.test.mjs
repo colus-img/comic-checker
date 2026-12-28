@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildWorkBody, isManualPlugin, filterBannerItems, filterBacklogEvents,
-  canShowManualReadButton,
+  canShowManualReadButton, siteLabel,
 } from '../web/src/work-form.js';
 
 const form = {
@@ -57,6 +57,14 @@ test('filterBacklogEvents keeps only dates before today', () => {
     { id: 4, episode_date: '2027-01-05' },
   ];
   assert.deepEqual(filterBacklogEvents(events, '2026-12-27').map((e) => e.id), [1, 2]);
+});
+
+test('siteLabel maps Comic Walker, pixiv and other hosts', () => {
+  assert.equal(siteLabel('comic-walker'), 'comic-walker');
+  assert.equal(siteLabel('comic.pixiv.net'), 'pixiv');
+  assert.equal(siteLabel('manual'), '手動');
+  assert.equal(siteLabel('www.sunday-webry.com'), 'sunday-webry');
+  assert.equal(siteLabel('comic-days.com'), 'comic-days');
 });
 
 test('canShowManualReadButton requires cadence mode and a computable cadence', () => {
