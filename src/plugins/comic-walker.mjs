@@ -31,7 +31,8 @@ function statusOf(status, nextUpdateDateText) {
   if (status === 'completed' || status === 'finished' || status === 'end') return 'completed';
   if (status === 'hiatus' || status === 'suspended') return 'hiatus';
   // 連載中だが次回更新予定日が出ていない = サイト上「未定」
-  if (!nextUpdateDateText) return 'undecided';
+  // CW は null ではなく文字列 "未定" を返すことがある
+  if (!nextUpdateDateText || /未定/.test(String(nextUpdateDateText))) return 'undecided';
   return undefined;
 }
 
