@@ -3,8 +3,9 @@ import {
   serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
 } from './cadence-form.js';
 import {
-  buildWorkBody, isManualPlugin, filterBannerItems, filterBacklogEvents,
+  buildWorkBody, isManualPlugin, filterBannerItems,
 } from './work-form.js';
+import { collectBacklogRows } from './backlog.js';
 
 const $ = (id) => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -167,7 +168,13 @@ function renderWorks() {
     return true;
   });
 
-  for (const group of groupWorks(filtered, todayIso())) {
+  const today = todayIso();
+  // 期限切れのmanualプラグイン作品は「今日」ではなく「未読の更新」側に出す
+  const inList = filtered.filter((w) => !(
+    isManualPlugin(w, state.pluginIds) && w.state === 'scheduled'
+    && w.next_update_date && w.next_update_date < today
+  ));
+  for (const group of groupWorks(inList, today)) {
     const section = tpl('group-template');
     setText(section, 'label', group.label);
     setText(section, 'date', group.date || '');
@@ -181,44 +188,70 @@ function renderWorks() {
   }
 }
 
+function makeBacklogWorkRow(row) {
+  const { kind, event, work } = row;
+  // 実観測イベントも「今日」と同じ行レイアウトで描画するため、作品情報と合成する
+  const display = kind === 'event'
+    ? {
+        ...(work || {}),
+        id: work?.id,
+        title: work?.title || event.work_title,
+        url: event.episode_url || event.work_url || work?.url || '#',
+        plugin_id: event.plugin_id || work?.plugin_id || 'comic-walker',
+        thumbnail_url: event.thumbnail_url || event.work_thumbnail_url || work?.thumbnail_url || '',
+        starred: work?.starred ?? event.starred ?? 0,
+        last_episode_label: event.episode_label || '',
+        memo: work?.memo || '',
+        unread_note: work?.unread_note || '',
+        next_update_date: event.episode_date,
+        date_confidence: 'confirmed',
+        date_source: 'plugin',
+        state: 'scheduled',
+      }
+    : work;
+  const element = makeWorkRow(display);
+  if (!element) return null;
+  element.querySelector('[data-action="check"]')?.remove();
+  element.querySelector('[data-bind="no-cadence"]')?.remove();
+  if (kind === 'event') {
+    const btn = element.querySelector('[data-action="read"]');
+    if (btn) {
+      btn.dataset.action = 'read-event';
+      btn.dataset.eventId = String(event.id);
+      delete btn.dataset.id;
+    }
+  }
+  return element;
+}
+
 function renderBacklog() {
   const root = $('backlog-section');
   const intro = $('backlog-intro');
   if (!root || !intro) return;
   root.innerHTML = '';
-  const events = filterBacklogEvents(state.events, todayIso());
-  if (!events.length) {
+  const rows = collectBacklogRows(state.events, state.works, todayIso(), state.pluginIds);
+  if (!rows.length) {
     intro.hidden = true;
     return;
   }
   intro.hidden = false;
-  $('backlog-range').textContent = '';
   const byDate = new Map();
-  for (const e of events) {
-    if (!byDate.has(e.episode_date)) byDate.set(e.episode_date, []);
-    byDate.get(e.episode_date).push(e);
+  for (const r of rows) {
+    if (!byDate.has(r.sortDate)) byDate.set(r.sortDate, []);
+    byDate.get(r.sortDate).push(r);
   }
   const dates = [...byDate.keys()].sort();
-  $('backlog-range').textContent = `${dates[0]} 〜 ${dates[dates.length - 1]} ・ ${state.events.length} 話`;
+  $('backlog-range').textContent = `${dates[0]} 〜 ${dates[dates.length - 1]} ・ ${rows.length} 件`;
   for (const date of dates) {
-    const events = byDate.get(date);
+    const group = byDate.get(date);
     const section = tpl('backlog-day-template');
     setText(section, 'date', shortDate(date));
     setText(section, 'weekday', `(${weekdayJa(date)})`);
-    setText(section, 'count', `${events.length} 作品`);
+    setText(section, 'count', `${group.length} 件`);
     const list = section.querySelector('[data-bind="rows"]');
-    for (const e of events) {
-      const row = tpl('backlog-row-template');
-      row.dataset.eventId = e.id;
-      const img = row.querySelector('[data-bind="thumb"]');
-      if (img) img.src = e.thumbnail_url || e.work_thumbnail_url || placeholder(e.work_title, e.plugin_id);
-      const link = row.querySelector('[data-bind="title"]');
-      link.textContent = e.work_title;
-      link.href = e.episode_url || e.work_url || '#';
-      setText(row, 'star', e.starred ? '★' : '');
-      setText(row, 'site', siteLabel(e.plugin_id));
-      setText(row, 'episode', e.episode_label || '');
-      list.appendChild(row);
+    for (const r of group) {
+      const row = makeBacklogWorkRow(r);
+      if (row) list.appendChild(row);
     }
     root.appendChild(section);
   }

@@ -45,6 +45,7 @@ export async function build() {
   await fs.copyFile(path.join(srcDir, 'app.js'), path.join(distDir, 'app.js'));
   await fs.copyFile(path.join(srcDir, 'cadence-form.js'), path.join(distDir, 'cadence-form.js'));
   await fs.copyFile(path.join(srcDir, 'work-form.js'), path.join(distDir, 'work-form.js'));
+  await fs.copyFile(path.join(srcDir, 'backlog.js'), path.join(distDir, 'backlog.js'));
 
   return { pages: files.length, out: distDir };
 }

@@ -189,20 +189,6 @@ template#backlog-day-template
 			span.group-count data-bind="count"
 		.work-list data-bind="rows"
 
-template#backlog-row-template
-	.work-row
-		.work-thumb
-			img alt="" loading="lazy" data-bind="thumb"
-		.work-main
-			.work-line
-				span.star data-bind="star"
-				a.work-title href="" target="_blank" rel="noopener" data-bind="title"
-				span.site-chip data-bind="site"
-				span.episode data-bind="episode"
-		.work-side
-			.work-actions
-				button.btn.btn-read type="button" data-action="read-event" 読んだ ✓
-
 template#group-template
 	section.group
 		.group-head
