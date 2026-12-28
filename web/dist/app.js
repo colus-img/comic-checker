@@ -3,7 +3,7 @@ import {
   serializeCadence, deserializeCadence, cadenceSummary, hasComputableCadence,
 } from './cadence-form.js';
 import {
-  buildWorkBody, isManualPlugin, filterBannerItems,
+  buildWorkBody, isManualPlugin, filterBannerItems, canShowManualReadButton,
 } from './work-form.js';
 import { collectBacklogRows } from './backlog.js';
 
@@ -142,8 +142,13 @@ function makeWorkRow(work) {
     // プラグイン未対応作品は「再チェック」を出さない
     row.querySelector('[data-action="check"]')?.remove();
     const noCadence = row.querySelector('[data-bind="no-cadence"]');
-    if (hasComputableCadence(work.cadence_json)) noCadence?.remove();
-    else row.querySelector('[data-action="read"]')?.remove();
+    if (canShowManualReadButton(work, state.settings.date_mode_default || 'date')) {
+      noCadence?.remove();
+    } else {
+      row.querySelector('[data-action="read"]')?.remove();
+      // 周期はあるが date モードで固定されている場合は「更新周期未設定」とは出さない
+      if (hasComputableCadence(work.cadence_json)) noCadence?.remove();
+    }
   } else {
     row.querySelector('[data-bind="no-cadence"]')?.remove();
   }
@@ -311,11 +316,12 @@ function renderBanner(items = [], errors = [], rawCount = null) {
 }
 
 async function refresh() {
-  const [worksRes, eventsRes] = await Promise.all([
-    api('/api/works'), api('/api/unread-events'),
+  const [worksRes, eventsRes, settingsRes] = await Promise.all([
+    api('/api/works'), api('/api/unread-events'), api('/api/settings'),
   ]);
   state.works = worksRes.works || [];
   state.events = eventsRes.events || [];
+  state.settings = settingsRes.settings || {};
   if (Array.isArray(worksRes.plugins)) {
     state.plugins = worksRes.plugins;
     state.pluginIds = new Set(worksRes.plugins.filter((p) => p.id !== 'manual').map((p) => p.id));
@@ -563,6 +569,9 @@ document.addEventListener('change', (event) => {
   if (event.target.matches('#site-filter, #star-filter')) {
     renderWorks();
   } else if (event.target.matches('#f-mode, #f-cadence-type, #cadence-editor input, #cadence-editor select')) {
+    if (event.target.matches('#f-cadence-type') && event.target.value !== 'none') {
+      $('f-mode').value = 'cadence';
+    }
     updateCadence();
   }
 });

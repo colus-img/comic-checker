@@ -1,3 +1,5 @@
+import { hasComputableCadence } from './cadence-form.js';
+
 // 編集フォームの値からPATCH本文を作る（日付が変わったときだけ next_update_date を含める）
 export function buildWorkBody(form, initialDate = '') {
   const currentDate = form.date || '';
@@ -21,6 +23,12 @@ export function buildWorkBody(form, initialDate = '') {
 // バナーには「登録済みの更新」と「新連載」だけを出す
 export function filterBannerItems(items = []) {
   return items.filter((i) => i.registered || i.isNewSerialization);
+}
+
+// manualプラグインで「読んだ」を出す条件: cadence モードかつ周期が計算できること
+export function canShowManualReadButton(work, defaultDateMode = 'date') {
+  const mode = work?.date_mode === 'inherit' ? defaultDateMode : work?.date_mode;
+  return mode === 'cadence' && hasComputableCadence(work?.cadence_json);
 }
 
 // 「未読の更新」は溜まった過去分だけ。当日分は「今日」の欄に任せる。

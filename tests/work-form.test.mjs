@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildWorkBody, isManualPlugin, filterBannerItems, filterBacklogEvents,
+  canShowManualReadButton,
 } from '../web/src/work-form.js';
 
 const form = {
@@ -56,4 +57,14 @@ test('filterBacklogEvents keeps only dates before today', () => {
     { id: 4, episode_date: '2027-01-05' },
   ];
   assert.deepEqual(filterBacklogEvents(events, '2026-12-27').map((e) => e.id), [1, 2]);
+});
+
+test('canShowManualReadButton requires cadence mode and a computable cadence', () => {
+  const cadence = JSON.stringify({ type: 'weekly', weekdays: [2] });
+  assert.equal(canShowManualReadButton({ date_mode: 'cadence', cadence_json: cadence }, 'date'), true);
+  assert.equal(canShowManualReadButton({ date_mode: 'date', cadence_json: cadence }, 'date'), false);
+  assert.equal(canShowManualReadButton({ date_mode: 'inherit', cadence_json: cadence }, 'date'), false);
+  assert.equal(canShowManualReadButton({ date_mode: 'inherit', cadence_json: cadence }, 'cadence'), true);
+  assert.equal(canShowManualReadButton({ date_mode: 'cadence', cadence_json: null }, 'date'), false);
+  assert.equal(canShowManualReadButton({ date_mode: 'cadence', cadence_json: '{"type":"variable"}' }, 'date'), false);
 });
